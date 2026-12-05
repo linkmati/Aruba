@@ -1,3 +1,4 @@
+import gzip
 import json
 import logging
 import uuid
@@ -85,8 +86,8 @@ def guardar(path, params, datos):
     carpeta.mkdir(parents=True, exist_ok=True)
     meta = {"ejecucion": run.id, "extraido_en": ahora(), "endpoint": path,
             "parametros": params or {}, "registros": n}
-    (carpeta / f"{run.peticiones:06d}.json").write_text(
-        json.dumps({"metadata": meta, "datos": datos}, ensure_ascii=False))
+    with gzip.open(carpeta / f"{run.peticiones:06d}.json.gz", "wt", encoding="utf-8") as f:
+        json.dump({"metadata": meta, "datos": datos}, f, ensure_ascii=False)
 
 
 def registrar_error(path, params, error):
