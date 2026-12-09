@@ -1,7 +1,9 @@
 .env
-data/
+data/*
 logs/
 __pycache__/
 .DS_Store
 .pytest_cache/
 output/*.db
+
+!data/roads_ids_conocidos.json
