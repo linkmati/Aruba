@@ -63,3 +63,17 @@ def separar(df, mascara_invalida, regla_id, motivo):
     malos["regla_id"] = regla_id
     malos["motivo"] = motivo
     return df[~mascara_invalida], malos
+
+
+def a_wkt(geometria, orden):
+    """Convierte una lista de pares de coordenadas a texto WKT (lon lat).
+    orden = "latlon" (roads) o "lonlat" (events)."""
+    if not isinstance(geometria, list) or len(geometria) == 0:
+        return None
+    if orden == "latlon":
+        geometria = [[p[1], p[0]] for p in geometria]   # se dan la vuelta
+    puntos = ", ".join(f"{p[0]} {p[1]}" for p in geometria)
+    if len(geometria) == 1:
+        return f"POINT({puntos})"
+    return f"LINESTRING({puntos})"
+
