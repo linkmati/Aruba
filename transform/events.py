@@ -68,7 +68,12 @@ def actualizar_historial(nuevos, historial=None):
         nuevos["valido_hasta"] = pd.NaT
         nuevos["es_actual"] = True
         return nuevos
+    # Al leer el historial de un archivo, las fechas y True/False llegan como texto
+    historial = historial.copy()
 
+    for col in ["valido_desde", "valido_hasta"]:
+        historial[col] = pd.to_datetime(historial[col], utc=True)
+    historial["es_actual"] = historial["es_actual"].astype(bool)
     # Comparar con la versión actual guardada
     actuales = historial.loc[historial["es_actual"], ["id", "hash"]]
     cruce = nuevos.merge(actuales, on="id", how="left", suffixes=("", "_anterior"))
@@ -89,4 +94,3 @@ def actualizar_historial(nuevos, historial=None):
 
     print(f"historial events: {len(ids_nuevos)} nuevos, {len(ids_cambiados)} con cambios")
     return pd.concat([historial, a_insertar], ignore_index=True)
-    
