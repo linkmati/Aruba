@@ -1,7 +1,11 @@
-# Capa de transformación (staging) e integración externa simple
+# Capa de transformación (data/staging) e integración externa
+import json
+import os
 from datetime import datetime, timezone
 from math import asin, cos, radians, sin, sqrt
 
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STAGING_DIR = os.path.join(REPO, "data", "staging")
 RADIO_CRUCE_M = 500
 
 OBLIGATORIOS = {
@@ -157,6 +161,41 @@ def transformar_todo(raw):
     return staging, cuarentena
 
 
+# Escribe un dataset de staging en el contrato data/staging/
+def escribir_staging(nombre, filas):
+    ruta = os.path.join(STAGING_DIR, nombre + ".json")
+    with open(ruta, "w", encoding="utf-8") as archivo:
+        json.dump(filas, archivo, ensure_ascii=False, indent=1)
+
+
+# Guarda los cinco ficheros del contrato data/staging/
+def guardar_staging(staging):
+    os.makedirs(STAGING_DIR, exist_ok=True)
+    for nombre in LIMPIADORES:
+        escribir_staging(nombre, staging[nombre])
+
+
+# Lee un fichero de staging; si falta, corta con el mensaje del contrato
+def leer_staging(nombre):
+    ruta = os.path.join(STAGING_DIR, nombre + ".json")
+    if not os.path.exists(ruta):
+        raise SystemExit("falta data/staging, ejecuta primero extract/ + transform")
+    with open(ruta, encoding="utf-8") as archivo:
+        return json.load(archivo)
+
+
+# Carga el contrato data/staging/ o falla claro si no existe o está vacío
+def cargar_staging():
+    if not os.path.isdir(STAGING_DIR):
+        raise SystemExit("falta data/staging, ejecuta primero extract/ + transform")
+    staging = {}
+    for nombre in LIMPIADORES:
+        staging[nombre] = leer_staging(nombre)
+    if not any(staging.values()):
+        raise SystemExit("falta data/staging, ejecuta primero extract/ + transform")
+    return staging
+
+
 # Distancia en metros entre dos coordenadas (fórmula haversine)
 def distancia_metros(lat1, lon1, lat2, lon2):
     radio = 6371000
@@ -236,45 +275,27 @@ def media(valores):
     return None
 
 
-# Plan B sin red: media local de meteo por hora
-def meteo_local(readings):
-    grupos = {}
-    for reading in readings:
-        hora = reading["timestamp"][:13] + ":00:00Z"
-        grupo = grupos.setdefault(hora, {"temp": [], "humedad": [], "lluvia": []})
-        grupo["temp"].append(reading["temperature_c"])
-        grupo["humedad"].append(reading["humidity_pct"])
-        grupo["lluvia"].append(reading["precipitation_mm"])
-    index = {}
-    for hora, grupo in grupos.items():
-        index[hora] = {"temp": media(grupo["temp"]),
-                       "humedad": media(grupo["humedad"]),
-                       "lluvia": media(grupo["lluvia"])}
-    return index
-
-
-# Pide la meteo de las fechas y usa la media local si la API falla
+# Pide ERA5 para el rango completo; si falla no hay plan B local
 def index_meteo(readings):
-    desde = readings[0]["timestamp"]
-    hasta = readings[0]["timestamp"]
+    fechas = []
     for reading in readings:
-        if reading["timestamp"] < desde:
-            desde = reading["timestamp"]
-        if reading["timestamp"] > hasta:
-            hasta = reading["timestamp"]
-    hourly = pedir_meteo(desde, hasta)
+        if reading["timestamp"]:
+            fechas.append(reading["timestamp"])
+    if not fechas:
+        return None, "ERA5_no_disponible"
+    hourly = pedir_meteo(min(fechas), max(fechas))
     if hourly is None:
-        return meteo_local(readings), "media local"
+        return None, "ERA5_no_disponible"
     return indexar_meteo(hourly), "Open-Meteo ERA5"
 
 
-# Añade la meteo de su hora a cada lectura
+# Añade la meteo de su hora a cada lectura (None si no hay índice)
 def agregar_meteo(readings, index):
     salida = []
     cruzadas = 0
     for reading in readings:
         hora = reading["timestamp"][:13] + ":00:00Z"
-        meteo = index.get(hora)
+        meteo = index.get(hora) if index else None
         fila = dict(reading)
         fila["meteo_temp_c"] = meteo["temp"] if meteo else None
         fila["meteo_humedad_pct"] = meteo["humedad"] if meteo else None
@@ -285,7 +306,7 @@ def agregar_meteo(readings, index):
     return salida, cruzadas
 
 
-# Cruza cada lectura con la meteo de su hora y calcula el porcentaje
+# Cruza readings con ERA5; sin red deja meteo_* en None y 0%
 def cruzar_meteo(readings):
     if not readings:
         return [], 0.0, "sin datos"

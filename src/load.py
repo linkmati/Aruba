@@ -4,7 +4,10 @@ import sqlite3
 from datetime import datetime, timezone
 
 from extract import SALIDA, guardar_json
-from transform import media
+from transform import cargar_staging, media
+
+NOTA_METEO = ("El plan B de media local no cuenta como fuente externa: "
+              "si Open-Meteo falla, meteo_* queda en None y el % de cruce es 0.")
 
 RUTA_DB = os.path.join(SALIDA, "aruba.db")
 RUTA_SQL = os.path.join(SALIDA, "modelo_estrella.sql")
@@ -331,6 +334,7 @@ def bloque_integracion(pct_pois, pct_meteo, fuente):
     return {"stations_con_poi_500m_pct": pct_pois,
             "readings_con_meteo_pct": pct_meteo,
             "meteo_fuente": fuente,
+            "nota_meteo": NOTA_METEO,
             "licencias": {"OpenStreetMap": "ODbL 1.0", "ERA5": "CC BY 4.0"}}
 
 

@@ -1,0 +1,93 @@
+[
+ {
+  "station_id": "cc68534d-7c14-438a-ac52-bb0366525c14",
+  "station_name": "Queen Beatrix Airport",
+  "poi_id": "ca86ccdd-b8d9-486a-9a3b-873d8e719641",
+  "poi_name": "Ambulance Wayaca",
+  "distance_m": 126.4
+ },
+ {
+  "station_id": "a349c3fa-7bde-49f8-a2b8-67597e815e41",
+  "station_name": "Arikok National Park",
+  "poi_id": "2ba1125f-e138-4551-aecf-ee2d2deafd08",
+  "poi_name": "Attraction (12.5003, -69.9527)",
+  "distance_m": 138.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "905d79c2-83f4-4e32-88fe-2f5af0f831b8",
+  "poi_name": "7th Day Adventist Church",
+  "distance_m": 397.6
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "b09c2e46-fd9a-4fb6-a9d6-d60467677396",
+  "poi_name": "AIB Bank",
+  "distance_m": 337.4
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "7379b255-f3d3-41f1-a610-fc4833381619",
+  "poi_name": "Anne Frank Monument",
+  "distance_m": 456.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "93abf9ce-0cc4-4896-a0b0-f8c87d60cec7",
+  "poi_name": "Arubabank",
+  "distance_m": 245.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "08ba47dd-9f39-493d-ad20-a9fd34bbb029",
+  "poi_name": "Atlantis Submarines",
+  "distance_m": 237.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "bc2dc429-6013-4ea0-8e22-cc12f0ceef5e",
+  "poi_name": "Attraction (12.5171, -70.0367)",
+  "distance_m": 331.5
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "0733471f-6a5c-4ef2-90e2-70956b6fc3a3",
+  "poi_name": "Attraction (12.5172, -70.0375)",
+  "distance_m": 325.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "4dadf5ce-09d5-465d-92d4-ff24fa28ad0f",
+  "poi_name": "Attraction (12.5183, -70.0372)",
+  "distance_m": 204.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "b1bbcb57-d13b-4902-9b23-558d9bc4b1d2",
+  "poi_name": "Attraction (12.5190, -70.0389)",
+  "distance_m": 225.6
+ },
+ {
+  "station_id": "86128bae-9d5e-440a-a57c-b017a0d86a56",
+  "station_name": "Palm Beach",
+  "poi_id": "7673d57c-95f0-4aff-84fe-ba3f25f7c2b7",
+  "poi_name": "Aruba Happy Rentals",
+  "distance_m": 394.5
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "a3cf04b1-7d31-41b4-8bee-3d77b32b0d92",
+  "poi_name": "ArtisA",
+  "distance_m": 178.1
+ }
+]

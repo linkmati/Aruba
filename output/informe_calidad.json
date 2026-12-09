@@ -1,5 +1,5 @@
 {
- "fecha": "2026-12-09T12:47:31Z",
+ "fecha": "2026-12-09T14:06:21Z",
  "resumen": {
   "filas_staging": 3112,
   "filas_cuarentena": 0,
@@ -110,6 +110,7 @@
   "stations_con_poi_500m_pct": 41.67,
   "readings_con_meteo_pct": 100.0,
   "meteo_fuente": "Open-Meteo ERA5",
+  "nota_meteo": "El plan B de media local no cuenta como fuente externa: si Open-Meteo falla, meteo_* queda en None y el % de cruce es 0.",
   "licencias": {
    "OpenStreetMap": "ODbL 1.0",
    "ERA5": "CC BY 4.0"
