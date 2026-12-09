@@ -1,4 +1,7 @@
-requests
-python-dotenv
-pandas
-pytest
+# Dependencias del pipeline con versiones fijadas (reproducibilidad).
+# Versiones con las que se ha probado el pipeline completo (Python 3.12).
+requests==2.32.3        # extracción (extract/) y ERA5 vía Open-Meteo (src/transform.py)
+python-dotenv==1.1.1    # lectura de .env (extract/config.py)
+pandas==2.2.3           # transformación (transform/) y conversión a JSON (run_todo.py)
+numpy==2.2.4            # dependencia de pandas, fijada también
+pytest==8.3.4           # tests (tests/)
