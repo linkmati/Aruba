@@ -33,7 +33,7 @@ descarga real en `data/external/osm_pois.json`.
 Si Overpass falla, `cargar_pois()` usa `data/staging/pois.json` y lo rotula
 como **`muestra_local`**, nunca como OpenStreetMap. La fuente y el texto del
 error quedan escritos en `integracion.pois_fuente` y `integracion.pois_error`
-del informe. Con `--offline`, `--solo-46` no llama a Overpass en absoluto.
+del informe. Con `--offline` o `--solo-46` no se llama a Overpass en absoluto.
 
 ## 4. Claves de unión
 
@@ -91,15 +91,17 @@ reportados, no borrados; el detalle está en el Paso 6.
 ## 7. Ejecución
 
 ```bash
-cd BigData/ArubaProyecto
+git clone https://github.com/linkmati/Aruba
+cd Aruba
 python run_todo.py --solo-46   # usa data/staging y NO usa red (offline)
-python run_todo.py --offline   # pipeline completo, integración sin Overpass/ERA5
+python run_todo.py --offline   # igual: sin extract ni Overpass/ERA5
 python run_todo.py             # extract + transform + integración + carga
 ```
 
-`--solo-46` implica `--offline`: POIs de `data/staging/pois.json`, meteo en
-`None` y fuente `ERA5_no_disponible (offline)`. Así la corrección se puede
-repetir sin red y sin depender de Overpass/Open-Meteo.
+`--solo-46` y `--offline` usan `data/staging`: POIs locales, meteo en
+`None` y fuente `ERA5_no_disponible (offline)`. Si no existe staging, el modo
+offline avisa y no llama a la API. Así la corrección se puede repetir sin red
+y sin depender de Overpass/Open-Meteo.
 
 ## 8. Limitaciones
 

@@ -107,7 +107,8 @@ filas nuevas se acumulan y las repetidas se actualizan. `output/*.db` está en
 ## 6. Ejecución
 
 ```bash
-cd BigData/ArubaProyecto
+git clone https://github.com/linkmati/Aruba
+cd Aruba
 python run_todo.py --solo-46
 python run_todo.py
 ```

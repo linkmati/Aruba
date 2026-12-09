@@ -18,7 +18,8 @@ def leer_argumentos():
                         help="salta extract/transform; usa data/staging y modo offline "
                              "(sin Overpass/ERA5)")
     parser.add_argument("--offline", action="store_true",
-                        help="no usa red en la integración: POIs de staging y meteo None")
+                        help="no usa red: salta extract y Overpass/ERA5; "
+                             "carga data/staging si existe")
     return parser.parse_args()
 
 
@@ -178,10 +179,21 @@ def mostrar_resumen(informe, pct_pois, pct_meteo, fuente, inicio, offline=False)
     if informe["integracion"].get("meteo_meses_fallidos"):
         print("Meses ERA5 fallidos: " +
               ", ".join(informe["integracion"]["meteo_meses_fallidos"]))
-    print("FK events -> roads sin encontrar: " +
-          str(informe["fk"]["events_road_no_encontrado"]) +
+    # Siempre se imprime, aunque el control FK devuelva 0
+    huerfanos = informe.get("fk", {}).get("events_road_no_encontrado") or 0
+    print("FK events -> roads sin encontrar: " + str(huerfanos) +
           " (reportados, no borrados)")
+    print("FK events->roads huérfanos: " + str(huerfanos) + " (reportados)")
     print("Salida: " + os.path.join(REPO, "output"))
+
+
+# Comprueba si hay staging para poder trabajar sin red
+def hay_staging():
+    for nombre in DATASETS:
+        for extension in (".json", ".jsonl"):
+            if os.path.exists(os.path.join(STAGING, nombre + extension)):
+                return True
+    return False
 
 
 # Encadena las fases: todo, o solo 4-6 con --solo-46
@@ -191,8 +203,13 @@ def main():
     inicio = time.time()
     offline = opciones.offline or opciones.solo_46
     raw, quarantine = None, []
-    if opciones.solo_46:
-        print("MODO --solo-46: integración y calidad desde data/staging, offline")
+    if offline:
+        if not hay_staging():
+            raise SystemExit("MODO offline: no hay data/staging y no se llama a la "
+                             "API. Ejecuta 'python run_todo.py' una vez con red o "
+                             "copia data/staging desde el repo.")
+        modo = "--solo-46" if opciones.solo_46 else "--offline"
+        print("MODO " + modo + ": sin extract ni Overpass/ERA5; uso data/staging")
     else:
         fase_extraccion()
         raw, quarantine = fase_transformacion()
