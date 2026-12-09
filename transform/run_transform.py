@@ -79,8 +79,9 @@ def ejecutar():
     ruta_validos = STAGING / "readings.csv"
     ruta_cuarentena = CUARENTENA / "readings.csv"
     primero = True
+    vistas = {}     # Q16: recuerda los timestamps de cada estación entre lotes
     for lote in iterar_raw("readings"):
-        lote_validos, lote_cuarentena = limpiar_readings(lote, stations["id"])
+        lote_validos, lote_cuarentena = limpiar_readings(lote, stations["id"], vistas)
         leidos += len(lote)
         validos += len(lote_validos)
         en_cuarentena += len(lote_cuarentena)
@@ -123,5 +124,4 @@ def ejecutar():
 
 if __name__ == "__main__":
     ejecutar()
-
     
