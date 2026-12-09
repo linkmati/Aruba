@@ -43,4 +43,50 @@ def limpiar_events(df, ids_roads):
     df["flag_fin_futuro"] = df["fin_estimado"] > df["_extraido_en"]
 
     return df.drop(columns="geometry"), pd.concat(cuarentena, ignore_index=True)
+
+# Campos que, si cambian, crean una versión nueva del evento
+CAMPOS_VERSION = ["type", "severity", "title", "description", "latitude", "longitude",
+                  "radius_m", "road_id", "fin_estimado", "estado"]
+
+
+def calcular_hash(df):
+    """Un código por fila que cambia si cambia cualquiera de CAMPOS_VERSION."""
+    return pd.util.hash_pandas_object(df[CAMPOS_VERSION].astype(str), index=False).astype(str)
+
+
+def actualizar_historial(nuevos, historial=None):
+    """SCD tipo 2 (Q13): guarda una versión nueva de cada evento que cambia.
+    nuevos: eventos limpios de esta ejecución. historial: el de ejecuciones anteriores."""
+    ahora = nuevos["_extraido_en"].max()
+    nuevos = nuevos.copy()
+    nuevos["estado"] = nuevos["flag_fin_futuro"].map({True: "activo", False: "resuelto_estimado"})
+    nuevos["hash"] = calcular_hash(nuevos)
+
+    # Primera ejecución: todo es versión nueva
+    if historial is None or historial.empty:
+        nuevos["valido_desde"] = ahora
+        nuevos["valido_hasta"] = pd.NaT
+        nuevos["es_actual"] = True
+        return nuevos
+
+    # Comparar con la versión actual guardada
+    actuales = historial.loc[historial["es_actual"], ["id", "hash"]]
+    cruce = nuevos.merge(actuales, on="id", how="left", suffixes=("", "_anterior"))
+    ids_nuevos = cruce.loc[cruce["hash_anterior"].isna(), "id"]
+    ids_cambiados = cruce.loc[cruce["hash_anterior"].notna()
+                              & (cruce["hash"] != cruce["hash_anterior"]), "id"]
+
+    # Cerrar las versiones anteriores de los que han cambiado
+    cerrar = historial["es_actual"] & historial["id"].isin(ids_cambiados)
+    historial.loc[cerrar, "valido_hasta"] = ahora
+    historial.loc[cerrar, "es_actual"] = False
+
+    # Añadir las versiones nuevas
+    a_insertar = nuevos[nuevos["id"].isin(ids_nuevos) | nuevos["id"].isin(ids_cambiados)].copy()
+    a_insertar["valido_desde"] = ahora
+    a_insertar["valido_hasta"] = pd.NaT
+    a_insertar["es_actual"] = True
+
+    print(f"historial events: {len(ids_nuevos)} nuevos, {len(ids_cambiados)} con cambios")
+    return pd.concat([historial, a_insertar], ignore_index=True)
     
