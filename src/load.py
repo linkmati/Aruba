@@ -2,7 +2,7 @@
 import json
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .extract import SALIDA, guardar_json
 
@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS dim_roads (
   speed_limit_kmh REAL, length_m REAL
 );
 CREATE TABLE IF NOT EXISTS dim_time (
-  hora TEXT PRIMARY KEY, fecha TEXT, anio INTEGER, mes INTEGER, dia INTEGER, hora_dia INTEGER
+  hora TEXT PRIMARY KEY, fecha TEXT, anio INTEGER, mes INTEGER, dia INTEGER, hora_dia INTEGER,
+  fecha_local TEXT, hora_local INTEGER
 );
 CREATE TABLE IF NOT EXISTS fact_readings (
   id TEXT PRIMARY KEY, station_id TEXT, hora TEXT, timestamp TEXT, temperature_c REAL,
@@ -38,7 +39,7 @@ CREATE TABLE IF NOT EXISTS fact_readings (
 );
 CREATE TABLE IF NOT EXISTS fact_events (
   id TEXT PRIMARY KEY, road_id TEXT, type TEXT, severity TEXT, started_at TEXT,
-  resolved_at TEXT, latitude REAL, longitude REAL, radius_m REAL
+  resolved_at TEXT, latitude REAL, longitude REAL, radius_m REAL, hora TEXT
 );
 CREATE TABLE IF NOT EXISTS bridge_stations_pois (
   station_id TEXT, poi_id TEXT, distance_m REAL
@@ -65,7 +66,8 @@ CREATE TABLE IF NOT EXISTS dim_roads (
   lanes DOUBLE, speed_limit_kmh DOUBLE, length_m DOUBLE
 );
 CREATE TABLE IF NOT EXISTS dim_time (
-  hora VARCHAR(20) PRIMARY KEY, fecha DATE, anio INT, mes INT, dia INT, hora_dia INT
+  hora VARCHAR(20) PRIMARY KEY, fecha DATE, anio INT, mes INT, dia INT, hora_dia INT,
+  fecha_local DATE, hora_local INT
 );
 CREATE TABLE IF NOT EXISTS fact_readings (
   id VARCHAR(36) PRIMARY KEY, station_id VARCHAR(36), hora VARCHAR(20), timestamp DATETIME,
@@ -77,7 +79,9 @@ CREATE TABLE IF NOT EXISTS fact_readings (
 CREATE TABLE IF NOT EXISTS fact_events (
   id VARCHAR(36) PRIMARY KEY, road_id VARCHAR(36), type VARCHAR(40), severity VARCHAR(20),
   started_at DATETIME, resolved_at DATETIME, latitude DOUBLE, longitude DOUBLE, radius_m DOUBLE,
-  FOREIGN KEY (road_id) REFERENCES dim_roads(id)
+  hora VARCHAR(20),
+  FOREIGN KEY (road_id) REFERENCES dim_roads(id),
+  FOREIGN KEY (hora) REFERENCES dim_time(hora)
 );
 CREATE TABLE IF NOT EXISTS bridge_stations_pois (
   station_id VARCHAR(36), poi_id VARCHAR(36), distance_m DOUBLE,
@@ -118,9 +122,11 @@ def insertar_lotes(cur, sql, filas):
 def crear_tiempo(cur, horas):
     def filas():
         for hora in horas:
+            local = datetime.strptime(hora, "%Y-%m-%dT%H:%M:%SZ") - timedelta(hours=4)
             yield (hora, hora[:10], int(hora[:4]), int(hora[5:7]),
-                   int(hora[8:10]), int(hora[11:13]))
-    insertar_lotes(cur, "INSERT OR REPLACE INTO dim_time VALUES (?,?,?,?,?,?)", filas())
+                   int(hora[8:10]), int(hora[11:13]),
+                   local.strftime("%Y-%m-%d"), local.hour)
+    insertar_lotes(cur, "INSERT OR REPLACE INTO dim_time VALUES (?,?,?,?,?,?,?,?)", filas())
 
 
 # Carga las estaciones en su dimensión
@@ -186,8 +192,22 @@ def crear_eventos(cur, events):
     for event in events:
         filas.append((event["id"], event["road_id"], event["type"], event["severity"],
                       event["started_at"], event["resolved_at"], event["latitude"],
-                      event["longitude"], event["radius_m"]))
-    insertar_lotes(cur, "INSERT OR REPLACE INTO fact_events VALUES (?,?,?,?,?,?,?,?,?)", filas)
+                      event["longitude"], event["radius_m"], hora_de(event["started_at"])))
+    insertar_lotes(cur, "INSERT OR REPLACE INTO fact_events VALUES (?,?,?,?,?,?,?,?,?,?)", filas)
+
+
+def hora_de(fecha):
+    return fecha[:13] + ":00:00Z" if fecha else None
+
+
+def añadir_columnas(cur):
+    nuevas = {"dim_time": [("fecha_local", "TEXT"), ("hora_local", "INTEGER")],
+              "fact_events": [("hora", "TEXT")]}
+    for tabla, columnas in nuevas.items():
+        existentes = [fila[1] for fila in cur.execute(f"PRAGMA table_info({tabla})")]
+        for nombre, tipo in columnas:
+            if nombre not in existentes:
+                cur.execute(f"ALTER TABLE {tabla} ADD COLUMN {nombre} {tipo}")
 
 
 # Carga el puente stations-pois sin duplicar pares
@@ -204,6 +224,7 @@ def crear_sqlite(staging, cruces, readings):
     con = sqlite3.connect(RUTA_DB)
     cur = con.cursor()
     cur.executescript(ESQUEMA_SQLITE)
+    añadir_columnas(cur)
     crear_estaciones(cur, staging["stations"])
     crear_puntos(cur, staging["pois"])
     crear_carreteras(cur, staging["roads"])
@@ -211,7 +232,8 @@ def crear_sqlite(staging, cruces, readings):
     crear_puentes(cur, cruces)
     horas = {}
     crear_lecturas(cur, readings, horas)
-    crear_tiempo(cur, horas)
+    horas_eventos = {hora_de(event["started_at"]) for event in staging["events"]}
+    crear_tiempo(cur, (set(horas) | horas_eventos) - {None})
     con.commit()
     con.close()
     return lista_resumen(horas)
