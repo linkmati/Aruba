@@ -1,7 +1,7 @@
 # Transformación de tareas 4-6: staging JSON, POIs OSM y meteo ERA5
 import json
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from math import asin, cos, radians, sin, sqrt
 
 # Límites de Aruba: única fuente en transform/common.py
@@ -11,8 +11,17 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGING_DIR = os.path.join(REPO, "data", "staging")
 EXTERNAL_DIR = os.path.join(REPO, "data", "external")
 RUTA_OSM = os.path.join(EXTERNAL_DIR, "osm_pois.json")
+RAW_DIR = os.path.join(REPO, "data", "raw")
+OSM_RAW_DIR = os.path.join(RAW_DIR, "osm")
+ERA5_RAW_DIR = os.path.join(RAW_DIR, "era5")
 RADIO_CRUCE_M = 500
 DATASETS = ["stations", "pois", "roads", "readings", "events"]
+URLS_OVERPASS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+]
 
 
 # Filas guardadas en JSONL: se recorren reabriendo el fichero, sin cargarlo entero
@@ -99,24 +108,65 @@ def texto_error(error):
     return str(error) or type(error).__name__
 
 
-# Consulta Overpass para los amenity dentro del recuadro de Aruba
-def descargar_pois_osm(errores=None):
+# Sello UTC para nombrar cada descarga sin pisar las anteriores
+def sello_utc():
+    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+# Guarda la respuesta cruda de Overpass en data/raw/osm
+def guardar_osm_raw(elementos):
+    os.makedirs(OSM_RAW_DIR, exist_ok=True)
+    ruta = os.path.join(OSM_RAW_DIR, "pois_" + sello_utc() + ".json")
+    with open(ruta, "w", encoding="utf-8") as archivo:
+        json.dump(elementos, archivo, ensure_ascii=False)
+    return ruta
+
+
+# Guarda la respuesta cruda del mes ERA5 en data/raw/era5/YYYY-MM.json
+def guardar_era5_raw(desde, respuesta):
+    os.makedirs(ERA5_RAW_DIR, exist_ok=True)
+    ruta = os.path.join(ERA5_RAW_DIR, desde[:7] + ".json")
+    with open(ruta, "w", encoding="utf-8") as archivo:
+        json.dump(respuesta, archivo, ensure_ascii=False)
+    return ruta
+
+
+# Pide a un espejo Overpass con dos intentos y margen para espejos lentos
+def pedir_overpass(url, consulta):
     import requests
+    ultimo = None
+    for _ in range(2):
+        try:
+            respuesta = requests.post(url, data={"data": consulta}, timeout=40)
+            respuesta.raise_for_status()
+            return respuesta.json()
+        except Exception as error:
+            ultimo = error
+    raise ultimo
+
+
+# Consulta Overpass en varios espejos hasta que uno devuelva elementos
+def descargar_pois_osm(errores=None):
     consulta = ("[out:json][timeout:20];node[\"amenity\"]"
                 "(" + str(LAT_MIN) + "," + str(LON_MIN) + ","
                 + str(LAT_MAX) + "," + str(LON_MAX) + ");out;")
-    try:
-        respuesta = requests.post("https://overpass-api.de/api/interpreter",
-                                  data={"data": consulta}, timeout=20)
-        respuesta.raise_for_status()
-        return respuesta.json().get("elements", [])
-    except Exception as error:
-        if errores is not None:
-            errores.append({"fuente": "Overpass", "error": texto_error(error)})
-        return None
+    for url in URLS_OVERPASS:
+        try:
+            cuerpo = pedir_overpass(url, consulta)
+            if cuerpo.get("error"):
+                if errores is not None:
+                    errores.append({"fuente": url, "error": cuerpo["error"]})
+                continue
+            elementos = cuerpo.get("elements", [])
+            if elementos:
+                return elementos
+        except Exception as error:
+            if errores is not None:
+                errores.append({"fuente": url, "error": texto_error(error)})
+    return None
 
 
-# Pasa los nodos Overpass al contrato de pois y guarda la descarga real
+# Pasa los nodos Overpass al contrato de pois y guarda raw y copia externa
 def normalizar_pois_osm(elementos):
     pois = []
     for elemento in elementos:
@@ -128,10 +178,18 @@ def normalizar_pois_osm(elementos):
                      "type": etiquetas.get("amenity", "amenity"),
                      "latitude": elemento["lat"], "longitude": elemento["lon"],
                      "capacity": None})
+    guardar_osm_raw(elementos)
     os.makedirs(EXTERNAL_DIR, exist_ok=True)
     with open(RUTA_OSM, "w", encoding="utf-8") as archivo:
         json.dump(pois, archivo, ensure_ascii=False, indent=1)
     return pois
+
+
+# Fusiona los POIs externos en staging sin duplicar ids (los OSM mandan)
+def fusionar_pois(staging_pois, pois):
+    fusion = {poi["id"]: poi for poi in staging_pois}
+    fusion.update({poi["id"]: poi for poi in pois})
+    return list(fusion.values())
 
 
 # Usa POIs reales de Overpass o la muestra local rotulada como tal
@@ -163,7 +221,7 @@ def tramos_mensuales(desde, hasta):
     return tramos
 
 
-# Pide un tramo ERA5 a Open-Meteo con timeout de 15 s
+# Pide un tramo ERA5 a Open-Meteo y guarda la respuesta cruda del mes
 def pedir_meteo(desde, hasta, errores=None):
     try:
         import requests
@@ -174,7 +232,9 @@ def pedir_meteo(desde, hasta, errores=None):
                  "timezone": "UTC"}
         respuesta = requests.get(url, params=datos, timeout=15)
         respuesta.raise_for_status()
-        return respuesta.json()["hourly"]
+        crudo = respuesta.json()
+        guardar_era5_raw(desde, crudo)
+        return crudo["hourly"]
     except Exception as error:
         if errores is not None:
             errores.append({"tramo": desde[:10] + ".." + hasta[:10],

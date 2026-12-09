@@ -26,9 +26,11 @@ Fuentes:
 ## 3. POIs: Overpass real o muestra rotulada
 
 `descargar_pois_osm()` lanza una consulta Overpass de `amenity` dentro del
-recuadro de Aruba (`12.2,-70.2,12.7,-69.8`), con `timeout=20`. Si responde,
-`normalizar_pois_osm()` convierte los nodos al contrato de `pois` y guarda la
-descarga real en `data/external/osm_pois.json`.
+recuadro de Aruba (`12.2,-70.2,12.7,-69.8`), con timeout de 40 s y espejos de
+respaldo. Si responde, `normalizar_pois_osm()` convierte los nodos al contrato de
+`pois`, guarda la respuesta cruda en
+`data/raw/osm/pois_YYYYMMDDTHHMMSSZ.json` y una copia normalizada en
+`data/external/osm_pois.json`.
 
 Si Overpass falla, `cargar_pois()` usa `data/staging/pois.json` y lo rotula
 como **`muestra_local`**, nunca como OpenStreetMap. La fuente y el texto del
@@ -60,18 +62,19 @@ error de red se guarda con su tramo en `integracion.meteo_errores`.
 
 ## 5. Resultados de la última ejecución local
 
-Staging comprobado: **3112 filas** (12 estaciones, 50 POIs, 50 carreteras,
-2000 lecturas y 1000 eventos). Cuarentena de esta muestra: **0**.
+Staging comprobado: **3808 filas** (12 estaciones, 746 POIs tras fusionar 696
+OSM, 50 carreteras, 2000 lecturas y 1000 eventos). Cuarentena de esta muestra:
+**0**.
 
 | Cruce | Resultado local | Nota |
 |---|---:|---|
-| Stations con POI <500 m | **41.67%** (5/12) | Con `muestra_local` |
-| Lecturas con meteo | según red | 100% si ERA5 responde; 0% si no |
+| Stations con POI <500 m | **91.67%** (11/12) | 696 POIs de Overpass |
+| Lecturas con meteo | **100%** (2000/2000) | ERA5 2026-11 |
 
-El 41.67% corresponde a la muestra local de 50 POIs. Si Overpass responde, el
-porcentaje cambia porque se cruzan los POIs descargados en ese momento; el
-informe siempre indica cuál se usó. El porcentaje de meteo no se inventa: se
-lee de la descarga real o queda en 0 con `ERA5_no_disponible`.
+Si Overpass no responde, el porcentaje baja al de la muestra local de 50 POIs
+(41.67%); el informe siempre indica cuál se usó. El porcentaje de meteo no se
+inventa: se lee de la descarga real o queda en 0 con `ERA5_no_disponible`.
+Cada descarga externa queda además cruda en `data/raw/osm/` y `data/raw/era5/`.
 
 El informe también deja `fk.events_road_no_encontrado=412`: 412 eventos
 apuntan a carreteras que no están en la muestra local de `roads`. Son huérfanos
@@ -86,7 +89,9 @@ reportados, no borrados; el detalle está en el Paso 6.
 - `output/informe_calidad.json`: bloque `integracion` con `pois_fuente`,
   `meteo_fuente`, porcentajes y licencias.
 - `output/quarantine.json`: cuarentena (vacía `[]` si no hay rechazos).
-- `data/external/osm_pois.json`: última descarga real de Overpass.
+- `data/raw/osm/pois_YYYYMMDDTHHMMSSZ.json`: respuesta cruda de Overpass.
+- `data/raw/era5/YYYY-MM.json`: respuesta cruda mensual de Open-Meteo.
+- `data/external/osm_pois.json`: copia normalizada de la última descarga.
 
 ## 7. Ejecución
 

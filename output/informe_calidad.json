@@ -1,9 +1,11 @@
 {
- "fecha": "2026-12-09T19:20:33Z",
+ "fecha": "2026-12-09T23:36:46Z",
  "resumen": {
-  "filas_staging": 3112,
+  "filas_staging": 3808,
   "filas_cuarentena": 0,
-  "ok": true
+  "ok": true,
+  "avisos": [],
+  "estado": "ok"
  },
  "completitud": {
   "stations": {
@@ -50,8 +52,8 @@
    "duplicados": 0
   },
   "pois": {
-   "filas": 50,
-   "ids_unicos": 50,
+   "filas": 746,
+   "ids_unicos": 746,
    "duplicados": 0
   },
   "roads": {
@@ -86,8 +88,8 @@
    "cuarentena": 0
   },
   "pois": {
-   "raw": 50,
-   "staging": 50,
+   "raw": 746,
+   "staging": 746,
    "cuarentena": 0
   },
   "roads": {
@@ -107,12 +109,12 @@
   }
  },
  "integracion": {
-  "offline": true,
-  "pois_fuente": "muestra_local",
+  "offline": false,
+  "pois_fuente": "OpenStreetMap Overpass",
   "pois_error": null,
-  "stations_con_poi_500m_pct": 41.67,
-  "readings_con_meteo_pct": 0.0,
-  "meteo_fuente": "ERA5_no_disponible (offline)",
+  "stations_con_poi_500m_pct": 91.67,
+  "readings_con_meteo_pct": 100.0,
+  "meteo_fuente": "Open-Meteo ERA5",
   "meteo_parcial": false,
   "meteo_meses_fallidos": [],
   "meteo_errores": [],
@@ -121,5 +123,9 @@
    "OpenStreetMap": "ODbL 1.0",
    "ERA5": "CC BY 4.0"
   }
+ },
+ "mysql": {
+  "ok": false,
+  "mensaje": "no hay servidor en localhost:3306 (2003 (HY000): Can't connect to MySQL server on 'localhost:3306' (61)); sigo con SQLite"
  }
 }

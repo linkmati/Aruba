@@ -12,7 +12,10 @@ Archivos que produce cada ejecución:
 - `output/quarantine.json`: **siempre** se escribe, aunque sea `[]`.
 - `output/analytics/`: cruces y resumen horario.
 - `output/aruba.db`: SQLite que acumula con `INSERT OR REPLACE`.
-- `output/modelo_estrella.sql`: esquema exportable a MySQL (sin driver).
+- `output/modelo_estrella.sql`: esquema exportable a MySQL.
+- MySQL real: `src/mysql_load.py` intenta espejar el estrella con
+  `mysql-connector-python` (opcional, import lazy); sin servidor avisa y sigue
+  con SQLite.
 
 ## 2. Los cinco controles
 
@@ -33,6 +36,12 @@ detalle queda en `output/informe_calidad.json` dentro de `unicidad`.
 cuarentena se lee de `data/cuarentena/<dataset>.csv` en `run_todo.py`, se
 marca con su `dataset` y se escribe completa en `output/quarantine.json` con
 los campos `dataset`, `id`, `motivo` y `fila`.
+
+Una fila en cuarentena **no** invalida la carga. `carga_ok()` solo exige
+`duplicados == 0` y `readings_sin_station == 0`; la cuarentena se publica en
+`resumen.avisos` (`["N en cuarentena"]`) y `resumen.estado` pasa a
+`con_avisos`. `estado` es `ok` sin avisos y `fallo` si se rompe la condición
+dura.
 
 ### 2.4 Integridad referencial
 
@@ -77,20 +86,29 @@ Así el archivo existe en todas las ejecuciones y se puede auditar o reprocesar.
 
 ## 4. Resultados de la última ejecución local
 
+Ejecución real sobre staging + Overpass (696 POIs) + ERA5 (2026-11):
+
 | Métrica | Valor |
 |---|---:|
-| Filas en staging | **3112** |
+| Filas en staging | **3808** |
 | Filas en cuarentena | **0** |
+| `ok` / `estado` | **true / "ok"** |
 | Duplicados de `id` | 0 |
 | FK readings → stations | 0 |
-| FK events → roads | 412 | huérfanos reportados, no borrados |
-| Stations con POI <500 m | **41.67%** (5/12) |
-| Lecturas con meteo | según red |
+| FK events → roads | 412 (huérfanos reportados, no borrados) |
+| Pois tras fusión | **746** (50 locales + 696 OSM, 0 duplicados) |
+| Puentes stations-POIs inválidos | 0 |
+| Stations con POI <500 m | **91.67%** (11/12) |
+| Lecturas con meteo | **100%** (2000/2000, ERA5) |
 
+La fusión `fusionar_pois()` mete los POIs OSM en `staging["pois"]` antes de
+cargar, así que `bridge_stations_pois.poi_id` siempre existe en `dim_pois`.
 El cruce de POIs usa la fuente indicada en `integracion.pois_fuente`:
 `OpenStreetMap Overpass` si la descarga funciona, `muestra_local` si no. El
 cruce de meteo usa `ERA5_no_disponible` y 0% cuando no hay red. El informe no
-presenta medias locales como si fueran externas.
+presenta medias locales como si fueran externas. En esta ejecución MySQL no
+tenía servidor en `localhost:3306`; el informe lo deja en `mysql.mensaje` y la
+carga real quedó en SQLite.
 
 Los 412 eventos con `road_id` fuera de la muestra local no son un error de
 carga: `events` trae más carreteras que el recorte de `roads`. El control FK los
@@ -109,7 +127,9 @@ filas nuevas se acumulan y las repetidas se actualizan. `output/*.db` está en
 ```bash
 git clone https://github.com/linkmati/Aruba
 cd Aruba
+docker compose up -d          # MySQL 8 opcional en localhost:3306
 python run_todo.py --solo-46
+python run_todo.py --offline
 python run_todo.py
 ```
 
@@ -122,5 +142,7 @@ python run_todo.py
   lecturas también se escriben en JSONL por lotes de 1.000 inserts (`src/load.py`). El resto de datasets pequeños
   se cargan en memoria. Para 8.6M de lecturas el límite restante es el JSON de
   `raw` en la ejecución completa, no la fase de carga.
-- El esquema MySQL es exportable, pero el pipeline no incluye driver MySQL:
-  la carga real es SQLite.
+- El esquema MySQL es exportable y `src/mysql_load.py` intenta la carga real
+  con `mysql-connector-python` (dependencia opcional, import lazy). Sin
+  servidor, avisa y la carga queda en SQLite; `docker compose up` levanta
+  MySQL 8 con la base `aruba`.

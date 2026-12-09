@@ -142,9 +142,11 @@ def fase_transformacion():
 def fase_integracion(offline=False):
     aviso = " [OFFLINE: sin Overpass ni ERA5]" if offline else ""
     print("3. INTEGRACIÓN EXTERNA (OSM Overpass y ERA5)" + aviso)
-    from src.transform import cargar_pois, cargar_staging, cruzar_meteo, cruzar_stations_pois
+    from src.transform import (cargar_pois, cargar_staging, cruzar_meteo,
+                               cruzar_stations_pois, fusionar_pois)
     staging = cargar_staging()
     pois, fuente_pois, error_pois = cargar_pois(staging["pois"], offline)
+    staging["pois"] = fusionar_pois(staging["pois"], pois)
     cruces, pct_pois = cruzar_stations_pois(staging["stations"], pois)
     readings, pct_meteo, fuente, meses_fallidos, errores_meteo = cruzar_meteo(
         staging["readings"], offline)

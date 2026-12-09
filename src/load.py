@@ -397,16 +397,26 @@ def resumen_horario(readings):
     return lista_resumen(horas)
 
 
-# Dice si la carga quedó limpia (sin cuarentena, duplicados ni FK rotas)
-def carga_ok(unicidad, fk, quarantine):
-    if len(quarantine) != 0:
-        return False
+# La cuarentena no invalida: solo duplicados y readings sin estación son fallo
+def carga_ok(unicidad, fk):
     for dato in unicidad.values():
         if dato["duplicados"] != 0:
             return False
-    if fk["readings_sin_station"] != 0:
-        return False
-    return True
+    return fk["readings_sin_station"] == 0
+
+
+# La cuarentena se cuenta como aviso, no como fallo de la carga
+def avisos_de(quarantine):
+    if not quarantine:
+        return []
+    return [str(len(quarantine)) + " en cuarentena"]
+
+
+# Estado graduado: ok limpio, con_avisos si solo hay cuarentena, fallo si rompe ok
+def estado_de(ok, quarantine):
+    if not ok:
+        return "fallo"
+    return "con_avisos" if quarantine else "ok"
 
 
 # Cuenta todas las filas de staging
@@ -436,12 +446,15 @@ def bloque_integracion(pct_pois, pct_meteo, fuente, fuente_pois, offline=False,
 # Construye y guarda el informe con los cinco controles
 def crear_informe(raw, staging, quarantine, cruces, pct_pois, pct_meteo,
                   fuente, fuente_pois, offline=False, error_pois=None,
-                  meses_fallidos=None, errores_meteo=None):
+                  meses_fallidos=None, errores_meteo=None, mysql=None):
     unicidad = control_unicidad(staging)
     fk = control_fk(staging, cruces)
+    ok = carga_ok(unicidad, fk)
     resumen = {"filas_staging": contar_filas(staging),
                "filas_cuarentena": len(quarantine),
-               "ok": carga_ok(unicidad, fk, quarantine)}
+               "ok": ok,
+               "avisos": avisos_de(quarantine),
+               "estado": estado_de(ok, quarantine)}
     informe = {
         "fecha": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "resumen": resumen,
@@ -453,6 +466,7 @@ def crear_informe(raw, staging, quarantine, cruces, pct_pois, pct_meteo,
         "integracion": bloque_integracion(pct_pois, pct_meteo, fuente, fuente_pois,
                                           offline, error_pois, meses_fallidos,
                                           errores_meteo),
+        "mysql": mysql or {"ok": False, "mensaje": "no intentado"},
     }
     guardar_json(RUTA_INFORME, informe)
     return informe
@@ -472,9 +486,11 @@ def guardar_todo(raw, staging, quarantine, cruces, pct_pois, readings, pct_meteo
                  fuente, fuente_pois, offline=False, error_pois=None,
                  meses_fallidos=None, errores_meteo=None):
     resumen = crear_sqlite(staging, cruces, readings)
+    from .mysql_load import cargar_desde_sqlite
+    mysql = cargar_desde_sqlite(RUTA_DB, ESQUEMA_MYSQL)
     guardar_esquema_mysql()
     guardar_analytics(cruces, resumen)
     guardar_cuarentena(quarantine)
     return crear_informe(raw, staging, quarantine, cruces, pct_pois,
                          pct_meteo, fuente, fuente_pois, offline, error_pois,
-                         meses_fallidos, errores_meteo)
+                         meses_fallidos, errores_meteo, mysql)
