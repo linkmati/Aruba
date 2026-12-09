@@ -105,8 +105,9 @@ def leer_raw_para_informe():
     from transform.roads import cargar_roads
     from transform.run_transform import leer_events
     raw = {}
-    for nombre in ("stations", "pois", "readings"):
+    for nombre in ("stations", "pois"):
         raw[nombre] = len(leer_raw(nombre))
+    raw["readings"] = sum(len(lote) for lote in leer_raw("readings"))
     raw["roads"] = len(cargar_roads())
     raw["events"] = len(leer_events())
     return raw

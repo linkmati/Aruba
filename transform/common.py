@@ -11,33 +11,139 @@ LON_MIN, LON_MAX = -70.2, -69.8
 
 
 
-def leer_raw(dataset, ejecucion=None):
-    """Lee los .json.gz que guarda extract/raw.py y devuelve un DataFrame."""
+def _carpeta_raw(dataset, ejecucion=None):
+    """Carpeta de la ejecución pedida (o la más reciente)."""
     carpeta = RAW / dataset
-
-    # Si no se indica ejecución, se coge la más reciente
     if ejecucion is None:
         ejecucion = sorted(p.name for p in carpeta.iterdir())[-1]
+    return carpeta / ejecucion
 
+
+def _leer_json_gz(fichero):
+    """Genera (metadata, fila) de un .json.gz sin cargar el fichero entero.
+    El raw guarda {"metadata": {...}, "datos": [...]} en una línea, así que el
+    array se decodifica elemento a elemento con JSONDecoder.raw_decode."""
+    decodificador = json.JSONDecoder()
+
+    with gzip.open(fichero, "rt", encoding="utf-8") as f:
+        buffer = ""
+        pos = 0
+        fin = False
+
+        def rellenar():
+            nonlocal buffer, pos, fin
+            if pos:
+                buffer = buffer[pos:]
+                pos = 0
+            trozo = f.read(1024 * 1024)
+            if not trozo:
+                fin = True
+            buffer += trozo
+
+        def siguiente_valor():
+            nonlocal pos
+            while True:
+                while pos < len(buffer) and buffer[pos].isspace():
+                    pos += 1
+                if pos < len(buffer):
+                    try:
+                        valor, final = decodificador.raw_decode(buffer, pos)
+                        pos = final
+                        return valor
+                    except json.JSONDecodeError:
+                        if fin:
+                            raise
+                if fin:
+                    raise StopIteration
+                rellenar()
+
+        def esperar(caracter):
+            nonlocal pos
+            while True:
+                while pos < len(buffer) and buffer[pos].isspace():
+                    pos += 1
+                if pos < len(buffer):
+                    if buffer[pos] != caracter:
+                        raise ValueError(f"JSON inesperado en {fichero}: se esperaba {caracter!r}")
+                    pos += 1
+                    return
+                if fin:
+                    raise ValueError(f"JSON incompleto en {fichero}")
+                rellenar()
+
+        def mirar():
+            nonlocal pos
+            while True:
+                while pos < len(buffer) and buffer[pos].isspace():
+                    pos += 1
+                if pos < len(buffer):
+                    return buffer[pos]
+                if fin:
+                    return ""
+                rellenar()
+
+        # {"metadata": {...}, "datos": ...}
+        esperar("{")
+        clave = siguiente_valor()
+        esperar(":")
+        if clave != "metadata":
+            raise ValueError(f"JSON inesperado en {fichero}: falta metadata")
+        metadata = siguiente_valor()
+        esperar(",")
+        clave = siguiente_valor()
+        esperar(":")
+        if clave != "datos":
+            raise ValueError(f"JSON inesperado en {fichero}: falta datos")
+
+        if mirar() == "[":
+            esperar("[")
+            while True:
+                if mirar() == "]":
+                    esperar("]")
+                    break
+                if mirar() == ",":
+                    esperar(",")
+                    continue
+                yield metadata, siguiente_valor()
+        else:
+            datos = siguiente_valor()
+            # Catálogos: {"items": [...]}; /events/{id}: un objeto
+            if isinstance(datos, dict) and "items" in datos:
+                datos = datos["items"]
+            elif isinstance(datos, dict):
+                datos = [datos]
+            for d in datos:
+                yield metadata, d
+
+
+def _iterar_datos(dataset, ejecucion=None):
+    """Genera las filas del raw ya con su trazabilidad."""
+    for fichero in sorted(_carpeta_raw(dataset, ejecucion).glob("*.json.gz")):
+        for metadata, d in _leer_json_gz(fichero):
+            d["_ejecucion"] = metadata["ejecucion"]
+            d["_extraido_en"] = metadata["extraido_en"]
+            yield d
+
+
+def iterar_raw(dataset, ejecucion=None, chunksize=100000):
+    """Genera DataFrames de como máximo `chunksize` filas, sin cargar todo."""
     filas = []
-    for fichero in sorted((carpeta / ejecucion).glob("*.json.gz")):
-        with gzip.open(fichero, "rt", encoding="utf-8") as f:
-            contenido = json.load(f)
+    for d in _iterar_datos(dataset, ejecucion):
+        filas.append(d)
+        if len(filas) >= chunksize:
+            yield pd.DataFrame(filas)
+            filas = []
+    if filas:
+        yield pd.DataFrame(filas)
 
-        datos = contenido["datos"]
-        # Catálogos: {"items": [...]}; readings/events: lista; /events/{id}: un objeto
-        if isinstance(datos, dict) and "items" in datos:
-            datos = datos["items"]
-        elif isinstance(datos, dict):
-            datos = [datos]
 
-        # Trazabilidad: de qué ejecución viene cada fila
-        for d in datos:
-            d["_ejecucion"] = contenido["metadata"]["ejecucion"]
-            d["_extraido_en"] = contenido["metadata"]["extraido_en"]
-        filas += datos
-
-    return pd.DataFrame(filas)
+def leer_raw(dataset, ejecucion=None, chunksize=None):
+    """Lee los .json.gz que guarda extract/raw.py.
+    Los datasets pequeños vuelven como DataFrame; readings vuelve por trozos
+    (generador) para no juntar millones de filas de golpe."""
+    if dataset == "readings":
+        return iterar_raw(dataset, ejecucion, chunksize or 100000)
+    return pd.DataFrame(list(_iterar_datos(dataset, ejecucion)))
 
 
 def a_utc(df, columna):

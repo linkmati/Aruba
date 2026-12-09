@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .common import leer_raw
+from .common import iterar_raw, leer_raw
 from .roads import cargar_roads, limpiar_roads
 from .stations import limpiar_stations
 from .pois import limpiar_pois
@@ -70,11 +70,39 @@ def ejecutar():
     roads, cuar = limpiar_roads(crudo.copy())
     procesar("roads", crudo, roads, cuar)
 
-    # 2) Lecturas (comprueban que la estación existe)
-    crudo = leer_raw("readings")
-    if len(crudo):
-        readings, cuar = limpiar_readings(crudo.copy(), stations["id"])
-        procesar("readings", crudo, readings, cuar)
+    # 2) Lecturas (comprueban que la estación existe), por lotes para no cargar 8.6M
+    STAGING.mkdir(parents=True, exist_ok=True)
+    CUARENTENA.mkdir(parents=True, exist_ok=True)
+    leidos = validos = en_cuarentena = 0
+    motivos = {}
+    columnas_validos = columnas_cuarentena = None
+    ruta_validos = STAGING / "readings.csv"
+    ruta_cuarentena = CUARENTENA / "readings.csv"
+    primero = True
+    for lote in iterar_raw("readings"):
+        lote_validos, lote_cuarentena = limpiar_readings(lote, stations["id"])
+        leidos += len(lote)
+        validos += len(lote_validos)
+        en_cuarentena += len(lote_cuarentena)
+        for motivo, n in lote_cuarentena["motivo"].value_counts().items():
+            motivos[motivo] = motivos.get(motivo, 0) + int(n)
+        if columnas_validos is None:
+            columnas_validos = list(lote_validos.columns)
+            columnas_cuarentena = list(lote_cuarentena.columns)
+        lote_validos.reindex(columns=columnas_validos).to_csv(
+            ruta_validos, mode="w" if primero else "a", header=primero, index=False)
+        lote_cuarentena.reindex(columns=columnas_cuarentena).to_csv(
+            ruta_cuarentena, mode="w" if primero else "a", header=primero, index=False)
+        primero = False
+    if leidos:
+        resumen["readings"] = {
+            "leidos": leidos,
+            "validos": validos,
+            "cuarentena": en_cuarentena,
+            "duplicados_eliminados": leidos - validos - en_cuarentena,
+            "por_motivo": motivos,
+        }
+        print(f"readings: {resumen['readings']}")
 
     # 3) Eventos + historial de versiones (SCD tipo 2)
     crudo = leer_events()
