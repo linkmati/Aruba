@@ -15,7 +15,10 @@ FECHAS = {"readings": ["timestamp"], "events": ["started_at", "fin_estimado"]}
 def leer_argumentos():
     parser = argparse.ArgumentParser(description="Pipeline Aruba completo")
     parser.add_argument("--solo-46", action="store_true",
-                        help="salta extract y transform; usa data/staging")
+                        help="salta extract/transform; usa data/staging y modo offline "
+                             "(sin Overpass/ERA5)")
+    parser.add_argument("--offline", action="store_true",
+                        help="no usa red en la integración: POIs de staging y meteo None")
     return parser.parse_args()
 
 
@@ -43,6 +46,21 @@ def normalizar_fechas(nombre, tabla):
     return tabla
 
 
+# Convierte un valor de pandas en algo que json.dumps pueda escribir
+def valor_json(valor):
+    import pandas as pd
+    if valor is None:
+        return None
+    try:
+        if pd.isna(valor):
+            return None
+    except (TypeError, ValueError):
+        pass
+    if hasattr(valor, "item"):
+        return valor.item()
+    return valor
+
+
 # Convierte el staging CSV de la Tarea 3 al contrato JSON de la Tarea 4
 def csv_a_json():
     import pandas as pd
@@ -50,26 +68,47 @@ def csv_a_json():
         ruta = os.path.join(STAGING, nombre + ".csv")
         if not os.path.exists(ruta):
             raise SystemExit("falta " + ruta + ", revisa la fase 2")
-        tabla = normalizar_fechas(nombre, pd.read_csv(ruta))
-        if nombre == "events" and "fin_estimado" in tabla.columns:
-            tabla = tabla.rename(columns={"fin_estimado": "resolved_at"})
-        filas = json.loads(tabla.to_json(orient="records"))
-        with open(os.path.join(STAGING, nombre + ".json"), "w", encoding="utf-8") as archivo:
-            json.dump(filas, archivo, ensure_ascii=False, indent=1)
-        print("   " + nombre + ".json: " + str(len(filas)) + " filas")
+        # readings va a JSONL para poder recorrerlo sin cargarlo entero
+        es_jsonl = nombre == "readings"
+        destino = os.path.join(STAGING, nombre + (".jsonl" if es_jsonl else ".json"))
+        total = 0
+        with open(destino, "w", encoding="utf-8") as archivo:
+            if not es_jsonl:
+                archivo.write("[")
+            primero = True
+            for trozo in pd.read_csv(ruta, chunksize=100000):
+                trozo = normalizar_fechas(nombre, trozo)
+                if nombre == "events" and "fin_estimado" in trozo.columns:
+                    trozo = trozo.rename(columns={"fin_estimado": "resolved_at"})
+                for fila in trozo.to_dict("records"):
+                    fila = {clave: valor_json(valor) for clave, valor in fila.items()}
+                    if es_jsonl:
+                        archivo.write(json.dumps(fila, ensure_ascii=False) + "\n")
+                    else:
+                        if not primero:
+                            archivo.write(",")
+                        archivo.write(json.dumps(fila, ensure_ascii=False))
+                        primero = False
+                    total += 1
+            if not es_jsonl:
+                archivo.write("]")
+        if es_jsonl:
+            viejo = os.path.join(STAGING, nombre + ".json")
+            if os.path.exists(viejo):
+                os.remove(viejo)
+        print("   " + os.path.basename(destino) + ": " + str(total) + " filas")
 
 
-# Reconstruye el raw que leyó la Tarea 3 para el informe de calidad
+# Recuenta el raw que leyó la Tarea 3 sin duplicarlo en listas de dicts
 def leer_raw_para_informe():
     from transform.common import leer_raw
     from transform.roads import cargar_roads
     from transform.run_transform import leer_events
     raw = {}
-    for nombre in ("stations", "pois"):
-        raw[nombre] = leer_raw(nombre).to_dict("records")
-    raw["roads"] = cargar_roads().to_dict("records")
-    raw["readings"] = leer_raw("readings").to_dict("records")
-    raw["events"] = leer_events().to_dict("records")
+    for nombre in ("stations", "pois", "readings"):
+        raw[nombre] = len(leer_raw(nombre))
+    raw["roads"] = len(cargar_roads())
+    raw["events"] = len(leer_events())
     return raw
 
 
@@ -81,9 +120,10 @@ def leer_cuarentena():
         ruta = os.path.join(REPO, "data", "cuarentena", nombre + ".csv")
         if not os.path.exists(ruta):
             continue
-        for fila in pd.read_csv(ruta).to_dict("records"):
-            fila["dataset"] = nombre
-            filas.append(fila)
+        for trozo in pd.read_csv(ruta, chunksize=100000):
+            for fila in trozo.to_dict("records"):
+                fila["dataset"] = nombre
+                filas.append(fila)
     return filas
 
 
@@ -97,36 +137,49 @@ def fase_transformacion():
 
 
 # Fase 3: carga staging, descarga POIs OSM y cruza readings con ERA5
-def fase_integracion():
-    print("3. INTEGRACIÓN EXTERNA (OSM Overpass y ERA5)")
+def fase_integracion(offline=False):
+    aviso = " [OFFLINE: sin Overpass ni ERA5]" if offline else ""
+    print("3. INTEGRACIÓN EXTERNA (OSM Overpass y ERA5)" + aviso)
     from src.transform import cargar_pois, cargar_staging, cruzar_meteo, cruzar_stations_pois
     staging = cargar_staging()
-    pois, fuente_pois = cargar_pois(staging["pois"])
+    pois, fuente_pois, error_pois = cargar_pois(staging["pois"], offline)
     cruces, pct_pois = cruzar_stations_pois(staging["stations"], pois)
-    readings, pct_meteo, fuente = cruzar_meteo(staging["readings"])
-    return staging, cruces, readings, pct_pois, pct_meteo, fuente, fuente_pois
+    readings, pct_meteo, fuente, meses_fallidos, errores_meteo = cruzar_meteo(
+        staging["readings"], offline)
+    return (staging, cruces, readings, pct_pois, pct_meteo, fuente, fuente_pois,
+            error_pois, meses_fallidos, errores_meteo)
 
 
 # Fase 4: carga SQLite, esquema MySQL y analytics; escribe el informe
 def fase_carga(staging, raw, quarantine, cruces, readings,
-               pct_pois, pct_meteo, fuente, fuente_pois, inicio):
+               pct_pois, pct_meteo, fuente, fuente_pois, inicio,
+               offline=False, error_pois=None, meses_fallidos=None,
+               errores_meteo=None):
     print("4. LOAD (SQLite + esquema MySQL exportable, analytics y calidad)")
     from src.load import guardar_todo
     informe = guardar_todo(raw, staging, quarantine, cruces, pct_pois,
-                           readings, pct_meteo, fuente, fuente_pois)
-    mostrar_resumen(informe, pct_pois, pct_meteo, fuente, inicio)
+                           readings, pct_meteo, fuente, fuente_pois, offline,
+                           error_pois, meses_fallidos, errores_meteo)
+    mostrar_resumen(informe, pct_pois, pct_meteo, fuente, inicio, offline)
     return informe
 
 
 # Muestra el resumen final con las fuentes y los porcentajes de cruce
-def mostrar_resumen(informe, pct_pois, pct_meteo, fuente, inicio):
+def mostrar_resumen(informe, pct_pois, pct_meteo, fuente, inicio, offline=False):
     print("")
     print("Listo en " + str(round(time.time() - inicio, 2)) + " s")
+    print("Modo: " + ("offline (sin red externa)" if offline else "online"))
     print("Filas staging: " + str(informe["resumen"]["filas_staging"]) +
           " | cuarentena: " + str(informe["resumen"]["filas_cuarentena"]))
     print("POIs: " + informe["integracion"]["pois_fuente"] +
           " | stations-pois: " + str(pct_pois) + "%" +
           " | readings-meteo: " + str(pct_meteo) + "% (" + fuente + ")")
+    if informe["integracion"].get("meteo_meses_fallidos"):
+        print("Meses ERA5 fallidos: " +
+              ", ".join(informe["integracion"]["meteo_meses_fallidos"]))
+    print("FK events -> roads sin encontrar: " +
+          str(informe["fk"]["events_road_no_encontrado"]) +
+          " (reportados, no borrados)")
     print("Salida: " + os.path.join(REPO, "output"))
 
 
@@ -135,17 +188,20 @@ def main():
     opciones = leer_argumentos()
     preparar_entorno()
     inicio = time.time()
+    offline = opciones.offline or opciones.solo_46
     raw, quarantine = None, []
     if opciones.solo_46:
-        print("MODO --solo-46: integración y calidad desde data/staging")
+        print("MODO --solo-46: integración y calidad desde data/staging, offline")
     else:
         fase_extraccion()
         raw, quarantine = fase_transformacion()
-    staging, cruces, readings, pct_pois, pct_meteo, fuente, fuente_pois = fase_integracion()
+    (staging, cruces, readings, pct_pois, pct_meteo, fuente, fuente_pois,
+     error_pois, meses_fallidos, errores_meteo) = fase_integracion(offline)
     if raw is None:
         raw = staging          # mismo criterio que src/main.py con --solo-46
     fase_carga(staging, raw, quarantine, cruces, readings,
-               pct_pois, pct_meteo, fuente, fuente_pois, inicio)
+               pct_pois, pct_meteo, fuente, fuente_pois, inicio,
+               offline, error_pois, meses_fallidos, errores_meteo)
 
 
 if __name__ == "__main__":

@@ -43,7 +43,10 @@ los campos `dataset`, `id`, `motivo` y `fila`.
 - Cada par del puente stations-POIs tiene sus dos extremos.
 
 El resultado va en el bloque `fk` del informe. Una referencia no resoluble se
-reporta; no se borra la fila en silencio.
+reporta; no se borra la fila en silencio. En la última ejecución,
+`events_road_no_encontrado=412`: 412 eventos apuntan a carreteras que no están
+en la muestra local de `roads`. Se dejan en `fact_events` y se reportan; no se
+borran para no perder eventos reales.
 
 ### 2.5 Recuentos entre capas
 
@@ -80,6 +83,7 @@ Así el archivo existe en todas las ejecuciones y se puede auditar o reprocesar.
 | Filas en cuarentena | **0** |
 | Duplicados de `id` | 0 |
 | FK readings → stations | 0 |
+| FK events → roads | 412 | huérfanos reportados, no borrados |
 | Stations con POI <500 m | **41.67%** (5/12) |
 | Lecturas con meteo | según red |
 
@@ -87,6 +91,11 @@ El cruce de POIs usa la fuente indicada en `integracion.pois_fuente`:
 `OpenStreetMap Overpass` si la descarga funciona, `muestra_local` si no. El
 cruce de meteo usa `ERA5_no_disponible` y 0% cuando no hay red. El informe no
 presenta medias locales como si fueran externas.
+
+Los 412 eventos con `road_id` fuera de la muestra local no son un error de
+carga: `events` trae más carreteras que el recorte de `roads`. El control FK los
+cuenta, el informe los expone y ninguna fase los elimina. Si se necesita FK
+perfecta, hay que ampliar `roads`, no borrar eventos.
 
 ## 5. Acumulación de la base
 
@@ -107,5 +116,9 @@ python run_todo.py
 
 - La muestra local de POIs es parcial; el porcentaje depende de la fuente.
 - Si no hay red, OSM se rotula como `muestra_local` y ERA5 queda en 0%.
+- `readings` se guarda en JSONL y se recorre por streaming; los analytics de
+  lecturas también se escriben en JSONL por lotes. El resto de datasets pequeños
+  se cargan en memoria. Para 8.6M de lecturas el límite restante es el JSON de
+  `raw` en la ejecución completa, no la fase de carga.
 - El esquema MySQL es exportable, pero el pipeline no incluye driver MySQL:
   la carga real es SQLite.

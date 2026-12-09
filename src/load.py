@@ -1,10 +1,10 @@
 # Capa de carga: SQLite + esquema exportable a MySQL, analytics e informe
+import json
 import os
 import sqlite3
 from datetime import datetime, timezone
 
 from .extract import SALIDA, guardar_json
-from .transform import cargar_staging, media
 
 NOTA_METEO = ("Solo cuenta la descarga real ERA5: si Open-Meteo falla, "
               "meteo_* queda en None y el % de cruce es 0.")
@@ -14,6 +14,7 @@ RUTA_SQL = os.path.join(SALIDA, "modelo_estrella.sql")
 RUTA_INFORME = os.path.join(SALIDA, "informe_calidad.json")
 RUTA_CUARENTENA = os.path.join(SALIDA, "quarantine.json")
 ANALYTICS = os.path.join(SALIDA, "analytics")
+RUTA_ANALYTICS_READINGS = os.path.join(ANALYTICS, "readings_meteo.jsonl")
 LOTE = 1000
 
 ESQUEMA_SQLITE = """
@@ -114,10 +115,9 @@ def insertar_lotes(cur, sql, filas):
 
 
 # Carga la dimensión de tiempo sin repetir horas (upsert por PK)
-def crear_tiempo(cur, readings):
+def crear_tiempo(cur, horas):
     def filas():
-        for reading in readings:
-            hora = reading["timestamp"][:13] + ":00:00Z"
+        for hora in horas:
             yield (hora, hora[:10], int(hora[:4]), int(hora[5:7]),
                    int(hora[8:10]), int(hora[11:13]))
     insertar_lotes(cur, "INSERT OR REPLACE INTO dim_time VALUES (?,?,?,?,?,?)", filas())
@@ -152,17 +152,32 @@ def crear_carreteras(cur, roads):
     insertar_lotes(cur, "INSERT OR REPLACE INTO dim_roads VALUES (?,?,?,?,?,?)", filas)
 
 
-# Carga las lecturas con su hora y meteo en lotes de 1000
-def crear_lecturas(cur, readings):
-    def filas():
-        for reading in readings:
-            yield (reading["id"], reading["station_id"],
-                   reading["timestamp"][:13] + ":00:00Z", reading["timestamp"],
-                   reading["temperature_c"], reading["humidity_pct"],
-                   reading["wind_speed_kmh"], reading["precipitation_mm"],
-                   reading["meteo_temp_c"])
+# Carga lecturas y escribe el analytics JSONL en un solo recorrido, por lotes
+def crear_lecturas(cur, readings, horas):
     sql = "INSERT OR REPLACE INTO fact_readings VALUES (?,?,?,?,?,?,?,?,?)"
-    insertar_lotes(cur, sql, filas())
+    lote, lineas = [], []
+    archivo = open(RUTA_ANALYTICS_READINGS, "w", encoding="utf-8")
+    try:
+        for reading in readings:
+            hora = reading["timestamp"][:13] + ":00:00Z"
+            lote.append((reading["id"], reading["station_id"], hora,
+                         reading["timestamp"], reading["temperature_c"],
+                         reading["humidity_pct"], reading["wind_speed_kmh"],
+                         reading["precipitation_mm"], reading["meteo_temp_c"]))
+            if len(lote) == LOTE:
+                cur.executemany(sql, lote)
+                lote = []
+            acumular_lectura(horas, reading)
+            lineas.append(json.dumps(reading, ensure_ascii=False))
+            if len(lineas) == LOTE:
+                archivo.write("\n".join(lineas) + "\n")
+                lineas = []
+        if lote:
+            cur.executemany(sql, lote)
+        if lineas:
+            archivo.write("\n".join(lineas) + "\n")
+    finally:
+        archivo.close()
 
 
 # Carga los eventos en su tabla de hechos
@@ -192,12 +207,14 @@ def crear_sqlite(staging, cruces, readings):
     crear_estaciones(cur, staging["stations"])
     crear_puntos(cur, staging["pois"])
     crear_carreteras(cur, staging["roads"])
-    crear_tiempo(cur, readings)
-    crear_lecturas(cur, readings)
     crear_eventos(cur, staging["events"])
     crear_puentes(cur, cruces)
+    horas = {}
+    crear_lecturas(cur, readings, horas)
+    crear_tiempo(cur, horas)
     con.commit()
     con.close()
+    return lista_resumen(horas)
 
 
 # Escribe el esquema equivalente para exportar a MySQL
@@ -239,31 +256,34 @@ def ids_de(filas):
     return ids
 
 
-# Control 1: % de valores no nulos en los campos clave
+# Control 1: % de valores no nulos en los campos clave (una pasada por dataset)
 def control_completitud(staging):
     resultado = {}
     for nombre, campos in CAMPOS_CLAVE.items():
         filas = staging.get(nombre, [])
-        resultado[nombre] = {}
-        for campo in campos:
-            llenos = 0
-            for fila in filas:
+        llenos = {campo: 0 for campo in campos}
+        total = 0
+        for fila in filas:
+            total += 1
+            for campo in campos:
                 if fila.get(campo) not in (None, ""):
-                    llenos += 1
-            resultado[nombre][campo] = porcentaje(llenos, len(filas))
+                    llenos[campo] += 1
+        resultado[nombre] = {campo: porcentaje(llenos[campo], total)
+                             for campo in campos}
     return resultado
 
 
-# Control 2: ids duplicados que quedan en staging
+# Control 2: ids duplicados que quedan en staging (solo se guarda el set)
 def control_unicidad(staging):
     resultado = {}
     for nombre, filas in staging.items():
-        ids = []
+        ids = set()
+        total = 0
         for fila in filas:
-            ids.append(fila["id"])
-        unicos = set(ids)
-        resultado[nombre] = {"filas": len(ids), "ids_unicos": len(unicos),
-                             "duplicados": len(ids) - len(unicos)}
+            ids.add(fila["id"])
+            total += 1
+        resultado[nombre] = {"filas": total, "ids_unicos": len(ids),
+                             "duplicados": total - len(ids)}
     return resultado
 
 
@@ -305,21 +325,46 @@ def control_recuentos(raw, staging, quarantine):
         for fila in quarantine:
             if fila["dataset"] == nombre:
                 en_cuarentena += 1
-        resultado[nombre] = {"raw": len(raw[nombre]),
+        # El raw puede venir como recuento (int) o como lista de filas
+        bruto = raw[nombre]
+        filas_raw = bruto if isinstance(bruto, int) else len(bruto)
+        resultado[nombre] = {"raw": filas_raw,
                              "staging": len(staging.get(nombre, [])),
                              "cuarentena": en_cuarentena}
     return resultado
 
 
+# Acumula una lectura en su hora sin guardar todas las temperaturas
+def acumular_lectura(horas, reading):
+    hora = reading["timestamp"][:13] + ":00:00Z"
+    fila = horas.setdefault(hora, {"hora": hora, "lecturas": 0,
+                                   "temp_suma": 0.0, "temp_n": 0,
+                                   "meteo_temp_c": None})
+    fila["lecturas"] += 1
+    temp = reading["temperature_c"]
+    if temp is not None and temp == temp:          # temp == temp descarta NaN
+        fila["temp_suma"] += temp
+        fila["temp_n"] += 1
+    fila["meteo_temp_c"] = reading["meteo_temp_c"]
+
+
 # Acumula lecturas por hora dentro de un lote
 def acumular_horas(horas, lote):
     for reading in lote:
-        hora = reading["timestamp"][:13] + ":00:00Z"
-        fila = horas.setdefault(hora, {"hora": hora, "lecturas": 0,
-                                       "temperaturas": [], "meteo_temp_c": None})
-        fila["lecturas"] += 1
-        fila["temperaturas"].append(reading["temperature_c"])
-        fila["meteo_temp_c"] = reading["meteo_temp_c"]
+        acumular_lectura(horas, reading)
+
+
+# Pasa el acumulador por hora a la lista que se guarda en analytics
+def lista_resumen(horas):
+    resumen = []
+    for fila in horas.values():
+        media_temp = (fila["temp_suma"] / fila["temp_n"]
+                      if fila["temp_n"] else None)
+        resumen.append({"hora": fila["hora"], "lecturas": fila["lecturas"],
+                        "temp_media_c": round(media_temp, 2)
+                        if media_temp is not None else None,
+                        "meteo_temp_c": fila["meteo_temp_c"]})
+    return resumen
 
 
 # Agrega las lecturas por hora procesando en lotes de 1000
@@ -327,13 +372,7 @@ def resumen_horario(readings):
     horas = {}
     for lote in en_lotes(readings):
         acumular_horas(horas, lote)
-    resumen = []
-    for fila in horas.values():
-        temp = media(fila["temperaturas"])
-        resumen.append({"hora": fila["hora"], "lecturas": fila["lecturas"],
-                        "temp_media_c": round(temp, 2) if temp is not None else None,
-                        "meteo_temp_c": fila["meteo_temp_c"]})
-    return resumen
+    return lista_resumen(horas)
 
 
 # Dice si la carga quedó limpia (sin cuarentena, duplicados ni FK rotas)
@@ -357,18 +396,25 @@ def contar_filas(staging):
 
 
 # Arma el bloque de integración externa del informe
-def bloque_integracion(pct_pois, pct_meteo, fuente, fuente_pois):
-    return {"pois_fuente": fuente_pois,
+def bloque_integracion(pct_pois, pct_meteo, fuente, fuente_pois, offline=False,
+                       error_pois=None, meses_fallidos=None, errores_meteo=None):
+    return {"offline": offline,
+            "pois_fuente": fuente_pois,
+            "pois_error": error_pois,
             "stations_con_poi_500m_pct": pct_pois,
             "readings_con_meteo_pct": pct_meteo,
             "meteo_fuente": fuente,
+            "meteo_parcial": bool(meses_fallidos),
+            "meteo_meses_fallidos": meses_fallidos or [],
+            "meteo_errores": errores_meteo or [],
             "nota_meteo": NOTA_METEO,
             "licencias": {"OpenStreetMap": "ODbL 1.0", "ERA5": "CC BY 4.0"}}
 
 
 # Construye y guarda el informe con los cinco controles
 def crear_informe(raw, staging, quarantine, cruces, pct_pois, pct_meteo,
-                  fuente, fuente_pois):
+                  fuente, fuente_pois, offline=False, error_pois=None,
+                  meses_fallidos=None, errores_meteo=None):
     unicidad = control_unicidad(staging)
     fk = control_fk(staging, cruces)
     resumen = {"filas_staging": contar_filas(staging),
@@ -382,25 +428,31 @@ def crear_informe(raw, staging, quarantine, cruces, pct_pois, pct_meteo,
         "rangos": control_rangos(quarantine),
         "fk": fk,
         "recuentos": control_recuentos(raw, staging, quarantine),
-        "integracion": bloque_integracion(pct_pois, pct_meteo, fuente, fuente_pois),
+        "integracion": bloque_integracion(pct_pois, pct_meteo, fuente, fuente_pois,
+                                          offline, error_pois, meses_fallidos,
+                                          errores_meteo),
     }
     guardar_json(RUTA_INFORME, informe)
     return informe
 
 
-# Guarda los cruces externos y el resumen horario
-def guardar_analytics(cruces, readings):
+# Guarda los cruces externos y el resumen horario (readings_meteo ya va a JSONL)
+def guardar_analytics(cruces, resumen):
     guardar_json(os.path.join(ANALYTICS, "stations_pois.json"), cruces)
-    guardar_json(os.path.join(ANALYTICS, "readings_meteo.json"), readings)
-    guardar_json(os.path.join(ANALYTICS, "resumen_horario.json"), resumen_horario(readings))
+    guardar_json(os.path.join(ANALYTICS, "resumen_horario.json"), resumen)
+    viejo = os.path.join(ANALYTICS, "readings_meteo.json")
+    if os.path.exists(viejo):
+        os.remove(viejo)      # el analytics de lecturas ahora es .jsonl
 
 
 # Ejecuta la carga completa y devuelve el informe de calidad
 def guardar_todo(raw, staging, quarantine, cruces, pct_pois, readings, pct_meteo,
-                 fuente, fuente_pois):
-    crear_sqlite(staging, cruces, readings)
+                 fuente, fuente_pois, offline=False, error_pois=None,
+                 meses_fallidos=None, errores_meteo=None):
+    resumen = crear_sqlite(staging, cruces, readings)
     guardar_esquema_mysql()
-    guardar_analytics(cruces, readings)
+    guardar_analytics(cruces, resumen)
     guardar_cuarentena(quarantine)
     return crear_informe(raw, staging, quarantine, cruces, pct_pois,
-                         pct_meteo, fuente, fuente_pois)
+                         pct_meteo, fuente, fuente_pois, offline, error_pois,
+                         meses_fallidos, errores_meteo)

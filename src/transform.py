@@ -15,8 +15,32 @@ RADIO_CRUCE_M = 500
 DATASETS = ["stations", "pois", "roads", "readings", "events"]
 
 
+# Filas guardadas en JSONL: se recorren reabriendo el fichero, sin cargarlo entero
+class FilasJSONL:
+    def __init__(self, ruta):
+        self.ruta = ruta
+        self._total = None
+
+    def __iter__(self):
+        with open(self.ruta, encoding="utf-8") as archivo:
+            for linea in archivo:
+                if linea.strip():
+                    yield json.loads(linea)
+
+    def __len__(self):
+        if self._total is None:
+            self._total = sum(1 for _ in self)
+        return self._total
+
+    def __bool__(self):
+        return len(self) > 0
+
+
 # Lee un fichero de staging; si falta, corta con el mensaje del contrato
 def leer_staging(nombre):
+    ruta_jsonl = os.path.join(STAGING_DIR, nombre + ".jsonl")
+    if os.path.exists(ruta_jsonl):
+        return FilasJSONL(ruta_jsonl)
     ruta = os.path.join(STAGING_DIR, nombre + ".json")
     if not os.path.exists(ruta):
         raise SystemExit("falta data/staging, ejecuta primero extract/ + transform")
@@ -70,8 +94,13 @@ def cruzar_stations_pois(stations, pois):
     return cruces, porcentaje
 
 
+# Texto corto del error, aunque la excepción venga sin mensaje
+def texto_error(error):
+    return str(error) or type(error).__name__
+
+
 # Consulta Overpass para los amenity dentro del recuadro de Aruba
-def descargar_pois_osm():
+def descargar_pois_osm(errores=None):
     import requests
     consulta = ("[out:json][timeout:20];node[\"amenity\"]"
                 "(" + str(LAT_MIN) + "," + str(LON_MIN) + ","
@@ -81,7 +110,9 @@ def descargar_pois_osm():
                                   data={"data": consulta}, timeout=20)
         respuesta.raise_for_status()
         return respuesta.json().get("elements", [])
-    except Exception:
+    except Exception as error:
+        if errores is not None:
+            errores.append({"fuente": "Overpass", "error": texto_error(error)})
         return None
 
 
@@ -104,14 +135,19 @@ def normalizar_pois_osm(elementos):
 
 
 # Usa POIs reales de Overpass o la muestra local rotulada como tal
-def cargar_pois(staging_pois):
-    elementos = descargar_pois_osm()
+def cargar_pois(staging_pois, offline=False):
+    if offline:
+        print("   POIs fuente: muestra_local (offline, sin Overpass)")
+        return staging_pois, "muestra_local", None
+    errores = []
+    elementos = descargar_pois_osm(errores)
     if elementos:
         pois = normalizar_pois_osm(elementos)
         print("   POIs fuente: OpenStreetMap Overpass (" + str(len(pois)) + ")")
-        return pois, "OpenStreetMap Overpass"
-    print("   POIs fuente: muestra_local (pois.json), NO OpenStreetMap")
-    return staging_pois, "muestra_local"
+        return pois, "OpenStreetMap Overpass", None
+    error = errores[0]["error"] if errores else "Overpass no devolvio elementos"
+    print("   POIs fuente: muestra_local (pois.json), NO OpenStreetMap · " + error)
+    return staging_pois, "muestra_local", error
 
 
 # Parte [desde, hasta] en tramos de un mes natural
@@ -128,7 +164,7 @@ def tramos_mensuales(desde, hasta):
 
 
 # Pide un tramo ERA5 a Open-Meteo con timeout de 15 s
-def pedir_meteo(desde, hasta):
+def pedir_meteo(desde, hasta, errores=None):
     try:
         import requests
         url = "https://archive-api.open-meteo.com/v1/archive"
@@ -139,7 +175,10 @@ def pedir_meteo(desde, hasta):
         respuesta = requests.get(url, params=datos, timeout=15)
         respuesta.raise_for_status()
         return respuesta.json()["hourly"]
-    except Exception:
+    except Exception as error:
+        if errores is not None:
+            errores.append({"tramo": desde[:10] + ".." + hasta[:10],
+                            "error": texto_error(error)})
         return None
 
 
@@ -162,26 +201,35 @@ def media(valores):
 
 # Pide ERA5 por meses; si falla todo, no hay meteo externa
 def index_meteo(readings):
-    fechas = [reading["timestamp"] for reading in readings if reading["timestamp"]]
-    if not fechas:
-        return None, "ERA5_no_disponible"
+    minimo, maximo = None, None
+    for reading in readings:
+        fecha = reading.get("timestamp")
+        if not fecha:
+            continue
+        if minimo is None or fecha < minimo:
+            minimo = fecha
+        if maximo is None or fecha > maximo:
+            maximo = fecha
+    if minimo is None:
+        return None, "ERA5_no_disponible", [], []
     index, completos, total = {}, 0, 0
-    for desde, hasta in tramos_mensuales(min(fechas), max(fechas)):
+    meses_fallidos, errores = [], []
+    for desde, hasta in tramos_mensuales(minimo, maximo):
         total += 1
-        hourly = pedir_meteo(desde, hasta)
+        hourly = pedir_meteo(desde, hasta, errores)
         if hourly:
             index.update(indexar_meteo(hourly))
             completos += 1
+        else:
+            meses_fallidos.append(desde[:7])
     if not index:
-        return None, "ERA5_no_disponible"
+        return None, "ERA5_no_disponible", meses_fallidos, errores
     fuente = "Open-Meteo ERA5" if completos == total else "Open-Meteo ERA5 (parcial)"
-    return index, fuente
+    return index, fuente, meses_fallidos, errores
 
 
-# Añade la meteo de su hora a cada lectura (None si no hay índice)
+# Añade la meteo de su hora a cada lectura, una fila cada vez (generador)
 def agregar_meteo(readings, index):
-    salida = []
-    cruzadas = 0
     for reading in readings:
         hora = reading["timestamp"][:13] + ":00:00Z"
         meteo = index.get(hora) if index else None
@@ -189,18 +237,26 @@ def agregar_meteo(readings, index):
         fila["meteo_temp_c"] = meteo["temp"] if meteo else None
         fila["meteo_humedad_pct"] = meteo["humedad"] if meteo else None
         fila["meteo_lluvia_mm"] = meteo["lluvia"] if meteo else None
-        cruzadas += 1 if meteo else 0
-        salida.append(fila)
-    return salida, cruzadas
+        yield fila
 
 
 # Cruza readings con ERA5; sin red deja meteo_* en None y 0%
-def cruzar_meteo(readings):
+def cruzar_meteo(readings, offline=False):
     if not readings:
-        return [], 0.0, "sin datos"
-    index, fuente = index_meteo(readings)
-    salida, cruzadas = agregar_meteo(readings, index)
-    porcentaje = round(100 * cruzadas / len(readings), 2)
-    print("   readings con meteo: " + str(cruzadas) + "/" + str(len(readings)) +
+        return iter(()), 0.0, "sin datos", [], []
+    if offline:
+        fuente = "ERA5_no_disponible (offline)"
+        print("   readings con meteo: 0/" + str(len(readings)) +
+              " (0.0%) · fuente: " + fuente)
+        return agregar_meteo(readings, None), 0.0, fuente, [], []
+    index, fuente, meses_fallidos, errores = index_meteo(readings)
+    total, cruzadas = 0, 0
+    for reading in readings:
+        total += 1
+        if index:
+            hora = reading["timestamp"][:13] + ":00:00Z"
+            cruzadas += 1 if hora in index else 0
+    porcentaje = round(100 * cruzadas / total, 2) if total else 0.0
+    print("   readings con meteo: " + str(cruzadas) + "/" + str(total) +
           " (" + str(porcentaje) + "%) · fuente: " + fuente)
-    return salida, porcentaje, fuente
+    return agregar_meteo(readings, index), porcentaje, fuente, meses_fallidos, errores

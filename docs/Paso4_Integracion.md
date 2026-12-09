@@ -31,8 +31,9 @@ recuadro de Aruba (`12.2,-70.2,12.7,-69.8`), con `timeout=20`. Si responde,
 descarga real en `data/external/osm_pois.json`.
 
 Si Overpass falla, `cargar_pois()` usa `data/staging/pois.json` y lo rotula
-como **`muestra_local`**, nunca como OpenStreetMap. La fuente queda escrita en
-`integracion.pois_fuente` del informe y en el resumen de `run_todo.py`.
+como **`muestra_local`**, nunca como OpenStreetMap. La fuente y el texto del
+error quedan escritos en `integracion.pois_fuente` y `integracion.pois_error`
+del informe. Con `--offline`, `--solo-46` no llama a Overpass en absoluto.
 
 ## 4. Claves de unión
 
@@ -52,7 +53,10 @@ resultado son pares `station_id`/`poi_id` que se cargan en
 
 Si todos los tramos fallan, la fuente es **`ERA5_no_disponible`**, los campos
 `meteo_*` quedan en `None` y el porcentaje real es **0**. No se rellena con
-medias locales ni con datos sintéticos.
+medias locales ni con datos sintéticos. Si falla solo una parte, la fuente es
+**`Open-Meteo ERA5 (parcial)`**, `integracion.meteo_parcial` queda en `true` y
+`integracion.meteo_meses_fallidos` lista los meses que no respondieron. Cada
+error de red se guarda con su tramo en `integracion.meteo_errores`.
 
 ## 5. Resultados de la última ejecución local
 
@@ -69,10 +73,15 @@ porcentaje cambia porque se cruzan los POIs descargados en ese momento; el
 informe siempre indica cuál se usó. El porcentaje de meteo no se inventa: se
 lee de la descarga real o queda en 0 con `ERA5_no_disponible`.
 
+El informe también deja `fk.events_road_no_encontrado=412`: 412 eventos
+apuntan a carreteras que no están en la muestra local de `roads`. Son huérfanos
+reportados, no borrados; el detalle está en el Paso 6.
+
 ## 6. Salidas reales
 
 - `output/analytics/stations_pois.json`: pares estación-POI y distancias.
-- `output/analytics/readings_meteo.json`: lecturas con sus campos de meteo.
+- `output/analytics/readings_meteo.jsonl`: lecturas con sus campos de meteo,
+  escritas por lotes para no duplicar la lista en memoria.
 - `output/analytics/resumen_horario.json`: agregado por hora UTC.
 - `output/informe_calidad.json`: bloque `integracion` con `pois_fuente`,
   `meteo_fuente`, porcentajes y licencias.
@@ -83,9 +92,14 @@ lee de la descarga real o queda en 0 con `ERA5_no_disponible`.
 
 ```bash
 cd BigData/ArubaProyecto
-python run_todo.py --solo-46   # usa data/staging
+python run_todo.py --solo-46   # usa data/staging y NO usa red (offline)
+python run_todo.py --offline   # pipeline completo, integración sin Overpass/ERA5
 python run_todo.py             # extract + transform + integración + carga
 ```
+
+`--solo-46` implica `--offline`: POIs de `data/staging/pois.json`, meteo en
+`None` y fuente `ERA5_no_disponible (offline)`. Así la corrección se puede
+repetir sin red y sin depender de Overpass/Open-Meteo.
 
 ## 8. Limitaciones
 
@@ -93,3 +107,6 @@ python run_todo.py             # extract + transform + integración + carga
 - Una sola celda ERA5 (~25 km) cubre toda la isla.
 - Si no hay red, OSM se rotula como muestra y ERA5 queda no disponible; el
   pipeline no disfraza ninguna de las dos cosas.
+- `readings` se escribe en JSONL y `agregar_meteo()` es un generador: la carga
+  consume fila a fila y escribe `readings_meteo.jsonl` por lotes. Los datasets
+  pequeños siguen en JSON en memoria.
