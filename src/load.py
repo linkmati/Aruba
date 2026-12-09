@@ -3,8 +3,8 @@ import os
 import sqlite3
 from datetime import datetime, timezone
 
-from extract import SALIDA, guardar_json
-from transform import cargar_staging, media
+from .extract import SALIDA, guardar_json
+from .transform import cargar_staging, media
 
 NOTA_METEO = ("El plan B de media local no cuenta como fuente externa: "
               "si Open-Meteo falla, meteo_* queda en None y el % de cruce es 0.")

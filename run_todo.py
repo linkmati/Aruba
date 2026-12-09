@@ -1,4 +1,4 @@
-# Pipeline Aruba completo en un solo comando
+# Pipeline Aruba completo en un solo comando (único entrypoint)
 import argparse
 import json
 import os
@@ -6,7 +6,6 @@ import sys
 import time
 
 REPO = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(REPO, "src")
 STAGING = os.path.join(REPO, "data", "staging")
 DATASETS = ["stations", "pois", "roads", "readings", "events"]
 FECHAS = {"readings": ["timestamp"], "events": ["started_at", "fin_estimado"]}
@@ -97,17 +96,10 @@ def fase_transformacion():
     return leer_raw_para_informe(), leer_cuarentena()
 
 
-# Deja src/ delante para importar el extract.py y transform.py de Matías
-def activar_src():
-    sys.path.insert(0, SRC)
-    for nombre in ("extract", "transform", "load"):
-        sys.modules.pop(nombre, None)
-
-
 # Fase 3: carga staging y cruza stations-pois y readings-meteo
 def fase_integracion():
     print("3. INTEGRACIÓN EXTERNA (stations-pois y ERA5)")
-    from transform import cargar_staging, cruzar_meteo, cruzar_stations_pois
+    from src.transform import cargar_staging, cruzar_meteo, cruzar_stations_pois
     staging = cargar_staging()
     cruces, pct_pois = cruzar_stations_pois(staging["stations"], staging["pois"])
     readings, pct_meteo, fuente = cruzar_meteo(staging["readings"])
@@ -118,7 +110,7 @@ def fase_integracion():
 def fase_carga(staging, raw, quarantine, cruces, readings,
                pct_pois, pct_meteo, fuente, inicio):
     print("4. LOAD (SQLite, SQL MySQL, analytics y calidad)")
-    from load import guardar_todo
+    from src.load import guardar_todo
     informe = guardar_todo(raw, staging, quarantine, cruces, pct_pois,
                            readings, pct_meteo, fuente)
     mostrar_resumen(informe, pct_pois, pct_meteo, fuente, inicio)
@@ -147,7 +139,6 @@ def main():
     else:
         fase_extraccion()
         raw, quarantine = fase_transformacion()
-    activar_src()
     staging, cruces, readings, pct_pois, pct_meteo, fuente = fase_integracion()
     if raw is None:
         raw = staging          # mismo criterio que src/main.py con --solo-46

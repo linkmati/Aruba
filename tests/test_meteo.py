@@ -4,8 +4,8 @@ import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
-import transform
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from src import transform
 
 
 LECTURA = {"id": "r1", "station_id": "s1", "timestamp": "2026-11-07T01:35:00Z",

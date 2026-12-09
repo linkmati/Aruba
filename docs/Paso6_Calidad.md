@@ -144,7 +144,7 @@ dimensión completa).
 
 ## 6. Comparación con la Fase 1
 
-Baseline usado: `BigData/ADocs/totales_reales.json` (universo completo) y los
+Baseline usado: los totales reales del universo completo (Fase 1) y los
 valores de la muestra documentados en Fase 1 (2000 lecturas y 1000 eventos).
 
 | Métrica | Fase 1 | Actual | Estado |
