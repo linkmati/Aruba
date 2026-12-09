@@ -1,188 +1,111 @@
 # Paso 6 — Calidad automatizada
 
-## 1. Objetivo
+## 1. Objetivo y archivos reales
 
-Ejecutar controles automáticos en cada carga, enviar los registros inválidos a
-una zona de cuarentena con el motivo del rechazo y generar un informe con
-métricas comparadas contra la situación inicial de la Fase 1. La
-implementación está en `src/quality.py` y se orquesta con
-`src/run_pipeline.py`.
+Ejecutar controles automáticos en cada carga, guardar los rechazos con su
+motivo y escribir un informe con cifras reales. Los controles están en
+`src/load.py` y se orquestan desde `run_todo.py` (fase 4).
+
+Archivos que produce cada ejecución:
+
+- `output/informe_calidad.json`: los cinco controles y el bloque de integración.
+- `output/quarantine.json`: **siempre** se escribe, aunque sea `[]`.
+- `output/analytics/`: cruces y resumen horario.
+- `output/aruba.db`: SQLite que acumula con `INSERT OR REPLACE`.
+- `output/modelo_estrella.sql`: esquema exportable a MySQL (sin driver).
 
 ## 2. Los cinco controles
 
 ### 2.1 Completitud
 
-Comprueba nulos y cadenas vacías en los campos requeridos de cada entidad:
+`control_completitud()` recorre `CAMPOS_CLAVE` y calcula el porcentaje de
+valores no nulos por campo. Los campos se definen en `src/load.py` para
+stations, pois, roads, readings y events.
 
-| Entidad | Campos requeridos |
-|---|---|
-| stations | `id`, `name`, `code`, `latitude`, `longitude` |
-| pois | `id`, `type`, `latitude`, `longitude` |
-| roads | `id`, `road_type`, `start_lat`, `start_lon`, `end_lat`, `end_lon` |
-| events | `id`, `type`, `severity`, `latitude`, `longitude`, `started_at` |
-| readings | `id`, `station_id`, `timestamp`, `temperature_c`, `humidity_pct`, `pressure_hpa` |
+### 2.2 Unicidad
 
-Los campos opcionales (`geometry`, `road_id`, `resolved_at`, `capacity`,
-`address`) pueden ser nulos; la Fase 1 documentó que el 58,5% de los eventos
-no tienen geometría, y eso **no** es un error de completitud.
+`control_unicidad()` cuenta filas, ids únicos y duplicados por dataset. El
+detalle queda en `output/informe_calidad.json` dentro de `unicidad`.
 
-### 2.2 Unicidad de claves
+### 2.3 Rangos y cuarentena
 
-Se comprueba que `id` no se repita dentro de cada entidad. La primera
-aparición pasa a staging; las apariciones posteriores van a cuarentena con
-motivo `unicidad:<entidad>.id`. El detalle de duplicados queda en el informe.
-
-### 2.3 Rangos válidos
-
-| Entidad | Regla |
-|---|---|
-| stations | latitud 12,2–12,65; longitud −70,1 a −69,85; elevación 0–1000 m |
-| pois | latitud/longitud de Aruba; capacidad ≥ 0 |
-| roads | extremos dentro de Aruba; carriles 1–12; velocidad 0–150 km/h; longitud > 0 |
-| events | latitud/longitud de Aruba; radio 0–10.000 m; severidad en `{low, medium, high, critical}`; timestamps parseables; `resolved_at >= started_at` |
-| readings | temperatura −10–50 °C; **humedad 0–100%**; **presión 950–1050 hPa**; viento 0–250 km/h; dirección 0–360°; precipitación 0–500 mm; visibilidad 0–100 km; UV 0–20; timestamp parseable |
-
-Un registro que viola una o más reglas va a cuarentena con el campo, el valor
-y el rango esperado.
+`control_rangos()` agrupa la cuarentena por el prefijo de `motivo`. La
+cuarentena se lee de `data/cuarentena/<dataset>.csv` en `run_todo.py`, se
+marca con su `dataset` y se escribe completa en `output/quarantine.json` con
+los campos `dataset`, `id`, `motivo` y `fila`.
 
 ### 2.4 Integridad referencial
 
-- `readings.station_id` debe existir en `stations` (staging).
-- `events.road_id` debe existir en `roads` (staging) **solo cuando no es
-  nulo**. Un evento sin carretera es válido: la Fase 1 ya reportó un 58,5% de
-  eventos sin geometría y sin `road_id`.
+`control_fk()` comprueba:
 
-### 2.5 Coherencia de recuentos entre capas
+- `readings.station_id` existe en stations.
+- `events.road_id`, cuando no es nulo, existe en roads.
+- Cada par del puente stations-POIs tiene sus dos extremos.
 
-Para cada entidad se verifica:
+El resultado va en el bloque `fk` del informe. Una referencia no resoluble se
+reporta; no se borra la fila en silencio.
 
-```text
-raw == staging + cuarentena
-analítica == staging
+### 2.5 Recuentos entre capas
+
+`control_recuentos()` compara raw, staging y cuarentena por dataset. En
+`--solo-46` el raw es el propio staging, porque no se reextrae.
+
+## 3. Cuarentena siempre escrita
+
+`guardar_cuarentena()` se llama al final de `guardar_todo()` y escribe
+`output/quarantine.json` incluso con cero rechazos:
+
+```json
+[]
 ```
 
-La capa analítica enriquece filas, no las filtra; por eso debe conservar el
-mismo recuento que staging. La serie externa `weather_hourly` se compara
-también (raw = staging = analítica = filas descargadas).
-
-## 3. Zona de cuarentena
-
-Ningún registro se descarta en silencio. Cada rechazo se guarda en
-`output/quarantine.json` con esta estructura:
+Cuando hay rechazos, cada elemento conserva la fila original:
 
 ```json
 {
-  "entity": "events",
-  "record_id": "a3bde2ff-...",
-  "failed_checks": ["integridad_referencial"],
-  "reason_codes": ["integridad_referencial:events.road_id"],
-  "reasons": [
-    {
-      "check": "integridad_referencial",
-      "field": "road_id",
-      "code": "integridad_referencial:events.road_id",
-      "detail": "road_id '...' no existe en roads (muestra local)"
-    }
-  ],
-  "record": { "...": "registro original completo" }
+  "dataset": "events",
+  "id": "a3bde2ff-...",
+  "motivo": "integridad_referencial:events.road_id",
+  "fila": { "...": "registro original" }
 }
 ```
 
-El informe resume la cuarentena por entidad, por control y por motivo, y
-conserva el registro original para auditoría o reproceso.
+Así el archivo existe en todas las ejecuciones y se puede auditar o reprocesar.
 
-## 4. Informe generado en cada ejecución
-
-Archivos:
-
-- `output/quality_report.json`: métricas completas y comparación con Fase 1.
-- `output/quality_report.md`: versión legible.
-- `output/quarantine.json`: registros rechazados con motivo.
-
-El JSON contiene:
-
-- `resumen`: extraídos, cargados, en cuarentena y porcentaje.
-- `controles.completitud`, `unicidad`, `rangos`, `integridad_referencial`,
-  `coherencia_recuentos` y `fuente_externa_meteo`.
-- `cuarentena`: total y desglose.
-- `baseline_fase1`: valores del universo y de la muestra de Fase 1, más la
-  tabla de comparaciones.
-- `hallazgos`: lectura automática de los resultados.
-
-## 5. Resultados de la última ejecución
+## 4. Resultados de la última ejecución local
 
 | Métrica | Valor |
 |---|---:|
-| Registros extraídos (raw) | 3112 |
-| Registros cargados (staging) | 2700 |
-| Registros en cuarentena | **412 (13,24%)** |
+| Filas en staging | **3112** |
+| Filas en cuarentena | **0** |
 | Duplicados de `id` | 0 |
-| Violaciones de rango en readings | 0 |
-| Faltantes de completitud | 0 |
-| Violaciones FK readings → stations | 0 |
-| Violaciones FK events → roads | **412** |
-| Coherencia entre capas | **OK** |
+| FK readings → stations | 0 |
+| Stations con POI <500 m | **41.67%** (5/12) |
+| Lecturas con meteo | según red |
 
-Desglose de la cuarentena:
+El cruce de POIs usa la fuente indicada en `integracion.pois_fuente`:
+`OpenStreetMap Overpass` si la descarga funciona, `muestra_local` si no. El
+cruce de meteo usa `ERA5_no_disponible` y 0% cuando no hay red. El informe no
+presenta medias locales como si fueran externas.
 
-| Entidad | Registros | Motivo |
-|---|---:|---|
-| events | 412 | `integridad_referencial:events.road_id` |
-| stations, pois, roads, readings | 0 | — |
+## 5. Acumulación de la base
 
-### Hallazgo principal
+`crear_sqlite()` ya no borra tablas. Cada carga usa `INSERT OR REPLACE` por
+clave primaria y un índice único en `bridge_stations_pois`, de modo que las
+filas nuevas se acumulan y las repetidas se actualizan. `output/*.db` está en
+`.gitignore` para no versionar la base.
 
-La muestra local contiene **50 de 60 carreteras**. De los 415 eventos con
-`road_id` no nulo, **412 referencian carreteras que no están en la muestra**.
-Como no se puede verificar la FK, se envían a cuarentena para no perder
-integridad referencial. Con la dimensión completa de carreteras (60) o con la
-extracción completa de Fase 1, estas referencias serían resolubles.
-
-Esto es una limitación de la muestra, no un fallo del pipeline: la decisión es
-explícita, trazable y reversible (basta reprocesar la cuarentena con la
-dimensión completa).
-
-## 6. Comparación con la Fase 1
-
-Baseline usado: los totales reales del universo completo (Fase 1) y los
-valores de la muestra documentados en Fase 1 (2000 lecturas y 1000 eventos).
-
-| Métrica | Fase 1 | Actual | Estado |
-|---|---:|---:|---|
-| Estaciones | 12 | 12 | igual |
-| POIs | 614 | 50 | muestra |
-| Carreteras | 60 | 50 | muestra |
-| Eventos | 72.105 | 1.000 | muestra |
-| Lecturas | 8.663.436 | 2.000 | muestra |
-| Eventos sin geometría | 58,5% (muestra) / 58,0% (universo) | 58,5% | igual |
-| Duplicados de `id` en readings | 0 | 0 | igual |
-| Violaciones de rango en readings | 0 | 0 | igual |
-| Violaciones FK readings → stations | 0 | 0 | igual |
-
-Las diferencias de totales son esperadas por el muestreo local y no implican
-pérdida de datos. Las métricas de calidad (duplicados, rangos, porcentaje de
-geometría nula) sí son comparables y coinciden con la Fase 1.
-
-## 7. Ejecución
+## 6. Ejecución
 
 ```bash
 cd BigData/ArubaProyecto
-python3 src/run_pipeline.py
+python run_todo.py --solo-46
+python run_todo.py
 ```
 
-El comando ejecuta los cinco controles, la integración del Paso 4, la
-coherencia entre capas y escribe los informes. Código de salida 0 si todo
-cuadra; 1 si la coherencia falla.
+## 7. Limitaciones
 
-## 8. Limitaciones y mejoras
-
-- La cuarentena por FK de carreteras se resolverá al cargar la dimensión
-  completa.
-- Los controles de rango cubren los campos críticos; se pueden añadir reglas
-  de negocio (por ejemplo, coherencia de direcciones de viento o duración de
-  eventos).
-- El baseline de totales es del universo completo; para comparaciones exactas
-  conviene conservar la muestra original y su fecha de extracción.
-- Mejoras: reproceso automático de cuarentena, pruebas unitarias de las
-  reglas, métricas históricas por ejecución y alertas cuando la tasa de
-  cuarentena supere un umbral.
+- La muestra local de POIs es parcial; el porcentaje depende de la fuente.
+- Si no hay red, OSM se rotula como `muestra_local` y ERA5 queda en 0%.
+- El esquema MySQL es exportable, pero el pipeline no incluye driver MySQL:
+  la carga real es SQLite.

@@ -1,4 +1,4 @@
--- Modelo estrella para MySQL.
+-- Modelo estrella exportable a MySQL.
 -- Licencias de datos: OpenStreetMap ODbL 1.0 · ERA5 CC BY 4.0.
 CREATE DATABASE IF NOT EXISTS aruba;
 USE aruba;

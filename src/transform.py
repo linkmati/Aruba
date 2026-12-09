@@ -1,6 +1,7 @@
-# Transformación de tareas 4-6: staging JSON, cruces y meteo
+# Transformación de tareas 4-6: staging JSON, POIs OSM y meteo ERA5
 import json
 import os
+from datetime import date, timedelta
 from math import asin, cos, radians, sin, sqrt
 
 # Límites de Aruba: única fuente en transform/common.py
@@ -8,6 +9,8 @@ from transform.common import LAT_MAX, LAT_MIN, LON_MAX, LON_MIN
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGING_DIR = os.path.join(REPO, "data", "staging")
+EXTERNAL_DIR = os.path.join(REPO, "data", "external")
+RUTA_OSM = os.path.join(EXTERNAL_DIR, "osm_pois.json")
 RADIO_CRUCE_M = 500
 DATASETS = ["stations", "pois", "roads", "readings", "events"]
 
@@ -67,7 +70,64 @@ def cruzar_stations_pois(stations, pois):
     return cruces, porcentaje
 
 
-# Pide la meteo ERA5 a Open-Meteo y devuelve la respuesta horaria
+# Consulta Overpass para los amenity dentro del recuadro de Aruba
+def descargar_pois_osm():
+    import requests
+    consulta = ("[out:json][timeout:20];node[\"amenity\"]"
+                "(" + str(LAT_MIN) + "," + str(LON_MIN) + ","
+                + str(LAT_MAX) + "," + str(LON_MAX) + ");out;")
+    try:
+        respuesta = requests.post("https://overpass-api.de/api/interpreter",
+                                  data={"data": consulta}, timeout=20)
+        respuesta.raise_for_status()
+        return respuesta.json().get("elements", [])
+    except Exception:
+        return None
+
+
+# Pasa los nodos Overpass al contrato de pois y guarda la descarga real
+def normalizar_pois_osm(elementos):
+    pois = []
+    for elemento in elementos:
+        etiquetas = elemento.get("tags", {})
+        if elemento.get("lat") is None or elemento.get("lon") is None:
+            continue
+        pois.append({"id": "osm-" + str(elemento["id"]),
+                     "name": etiquetas.get("name", "POI " + str(elemento["id"])),
+                     "type": etiquetas.get("amenity", "amenity"),
+                     "latitude": elemento["lat"], "longitude": elemento["lon"],
+                     "capacity": None})
+    os.makedirs(EXTERNAL_DIR, exist_ok=True)
+    with open(RUTA_OSM, "w", encoding="utf-8") as archivo:
+        json.dump(pois, archivo, ensure_ascii=False, indent=1)
+    return pois
+
+
+# Usa POIs reales de Overpass o la muestra local rotulada como tal
+def cargar_pois(staging_pois):
+    elementos = descargar_pois_osm()
+    if elementos:
+        pois = normalizar_pois_osm(elementos)
+        print("   POIs fuente: OpenStreetMap Overpass (" + str(len(pois)) + ")")
+        return pois, "OpenStreetMap Overpass"
+    print("   POIs fuente: muestra_local (pois.json), NO OpenStreetMap")
+    return staging_pois, "muestra_local"
+
+
+# Parte [desde, hasta] en tramos de un mes natural
+def tramos_mensuales(desde, hasta):
+    inicio = date.fromisoformat(desde[:10]).replace(day=1)
+    fin = date.fromisoformat(hasta[:10])
+    tramos = []
+    while inicio <= fin:
+        siguiente = (inicio.replace(day=28) + timedelta(days=4)).replace(day=1)
+        tramos.append((inicio.isoformat(),
+                       min(siguiente - timedelta(days=1), fin).isoformat()))
+        inicio = siguiente
+    return tramos
+
+
+# Pide un tramo ERA5 a Open-Meteo con timeout de 15 s
 def pedir_meteo(desde, hasta):
     try:
         import requests
@@ -76,7 +136,7 @@ def pedir_meteo(desde, hasta):
                  "start_date": desde[:10], "end_date": hasta[:10],
                  "hourly": "temperature_2m,relative_humidity_2m,precipitation",
                  "timezone": "UTC"}
-        respuesta = requests.get(url, params=datos, timeout=5)
+        respuesta = requests.get(url, params=datos, timeout=15)
         respuesta.raise_for_status()
         return respuesta.json()["hourly"]
     except Exception:
@@ -100,15 +160,22 @@ def media(valores):
     return sum(validos) / len(validos) if validos else None
 
 
-# Pide ERA5 para el rango completo; si falla no hay plan B local
+# Pide ERA5 por meses; si falla todo, no hay meteo externa
 def index_meteo(readings):
     fechas = [reading["timestamp"] for reading in readings if reading["timestamp"]]
     if not fechas:
         return None, "ERA5_no_disponible"
-    hourly = pedir_meteo(min(fechas), max(fechas))
-    if hourly is None:
+    index, completos, total = {}, 0, 0
+    for desde, hasta in tramos_mensuales(min(fechas), max(fechas)):
+        total += 1
+        hourly = pedir_meteo(desde, hasta)
+        if hourly:
+            index.update(indexar_meteo(hourly))
+            completos += 1
+    if not index:
         return None, "ERA5_no_disponible"
-    return indexar_meteo(hourly), "Open-Meteo ERA5"
+    fuente = "Open-Meteo ERA5" if completos == total else "Open-Meteo ERA5 (parcial)"
+    return index, fuente
 
 
 # Añade la meteo de su hora a cada lectura (None si no hay índice)

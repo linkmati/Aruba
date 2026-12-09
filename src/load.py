@@ -1,4 +1,4 @@
-# Capa de carga: SQLite, SQL para MySQL, analytics e informe de calidad
+# Capa de carga: SQLite + esquema exportable a MySQL, analytics e informe
 import os
 import sqlite3
 from datetime import datetime, timezone
@@ -6,13 +6,15 @@ from datetime import datetime, timezone
 from .extract import SALIDA, guardar_json
 from .transform import cargar_staging, media
 
-NOTA_METEO = ("El plan B de media local no cuenta como fuente externa: "
-              "si Open-Meteo falla, meteo_* queda en None y el % de cruce es 0.")
+NOTA_METEO = ("Solo cuenta la descarga real ERA5: si Open-Meteo falla, "
+              "meteo_* queda en None y el % de cruce es 0.")
 
 RUTA_DB = os.path.join(SALIDA, "aruba.db")
 RUTA_SQL = os.path.join(SALIDA, "modelo_estrella.sql")
 RUTA_INFORME = os.path.join(SALIDA, "informe_calidad.json")
+RUTA_CUARENTENA = os.path.join(SALIDA, "quarantine.json")
 ANALYTICS = os.path.join(SALIDA, "analytics")
+LOTE = 1000
 
 ESQUEMA_SQLITE = """
 CREATE TABLE IF NOT EXISTS dim_stations (
@@ -40,9 +42,11 @@ CREATE TABLE IF NOT EXISTS fact_events (
 CREATE TABLE IF NOT EXISTS bridge_stations_pois (
   station_id TEXT, poi_id TEXT, distance_m REAL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_bridge_poi
+  ON bridge_stations_pois (station_id, poi_id);
 """
 
-ESQUEMA_MYSQL = """-- Modelo estrella para MySQL.
+ESQUEMA_MYSQL = """-- Modelo estrella exportable a MySQL.
 -- Licencias de datos: OpenStreetMap ODbL 1.0 · ERA5 CC BY 4.0.
 CREATE DATABASE IF NOT EXISTS aruba;
 USE aruba;
@@ -91,100 +95,100 @@ CAMPOS_CLAVE = {
 }
 
 
-# Carga la dimensión de tiempo sin repetir horas
+# Genera filas en lotes de LOTE para no volcar todo de golpe
+def en_lotes(filas, tam=LOTE):
+    lote = []
+    for fila in filas:
+        lote.append(fila)
+        if len(lote) == tam:
+            yield lote
+            lote = []
+    if lote:
+        yield lote
+
+
+# Inserta en SQLite por lotes de 1000
+def insertar_lotes(cur, sql, filas):
+    for lote in en_lotes(filas):
+        cur.executemany(sql, lote)
+
+
+# Carga la dimensión de tiempo sin repetir horas (upsert por PK)
 def crear_tiempo(cur, readings):
-    vistas = set()
-    filas = []
-    for reading in readings:
-        hora = reading["timestamp"][:13] + ":00:00Z"
-        if hora in vistas:
-            continue
-        vistas.add(hora)
-        fila = (hora, hora[:10], int(hora[:4]), int(hora[5:7]),
-                int(hora[8:10]), int(hora[11:13]))
-        filas.append(fila)
-    cur.executemany("INSERT INTO dim_time VALUES (?,?,?,?,?,?)", filas)
+    def filas():
+        for reading in readings:
+            hora = reading["timestamp"][:13] + ":00:00Z"
+            yield (hora, hora[:10], int(hora[:4]), int(hora[5:7]),
+                   int(hora[8:10]), int(hora[11:13]))
+    insertar_lotes(cur, "INSERT OR REPLACE INTO dim_time VALUES (?,?,?,?,?,?)", filas())
 
 
 # Carga las estaciones en su dimensión
 def crear_estaciones(cur, stations):
     filas = []
     for estacion in stations:
-        fila = (estacion["id"], estacion["name"], estacion["code"],
-                estacion["latitude"], estacion["longitude"],
-                estacion["elevation_m"], estacion["district"],
-                int(estacion["is_active"]))
-        filas.append(fila)
-    cur.executemany("INSERT INTO dim_stations VALUES (?,?,?,?,?,?,?,?)", filas)
+        filas.append((estacion["id"], estacion["name"], estacion["code"],
+                      estacion["latitude"], estacion["longitude"],
+                      estacion["elevation_m"], estacion["district"],
+                      int(estacion["is_active"])))
+    insertar_lotes(cur, "INSERT OR REPLACE INTO dim_stations VALUES (?,?,?,?,?,?,?,?)", filas)
 
 
 # Carga los pois en su dimensión
 def crear_puntos(cur, pois):
     filas = []
     for poi in pois:
-        fila = (poi["id"], poi["name"], poi["type"], poi["latitude"],
-                poi["longitude"], poi["capacity"])
-        filas.append(fila)
-    cur.executemany("INSERT INTO dim_pois VALUES (?,?,?,?,?,?)", filas)
+        filas.append((poi["id"], poi["name"], poi["type"], poi["latitude"],
+                      poi["longitude"], poi["capacity"]))
+    insertar_lotes(cur, "INSERT OR REPLACE INTO dim_pois VALUES (?,?,?,?,?,?)", filas)
 
 
 # Carga las carreteras en su dimensión
 def crear_carreteras(cur, roads):
     filas = []
     for road in roads:
-        fila = (road["id"], road["name"], road["road_type"], road["lanes"],
-                road["speed_limit_kmh"], road["length_m"])
-        filas.append(fila)
-    cur.executemany("INSERT INTO dim_roads VALUES (?,?,?,?,?,?)", filas)
+        filas.append((road["id"], road["name"], road["road_type"], road["lanes"],
+                      road["speed_limit_kmh"], road["length_m"]))
+    insertar_lotes(cur, "INSERT OR REPLACE INTO dim_roads VALUES (?,?,?,?,?,?)", filas)
 
 
-# Carga las lecturas con su hora y su meteo
+# Carga las lecturas con su hora y meteo en lotes de 1000
 def crear_lecturas(cur, readings):
-    filas = []
-    for reading in readings:
-        fila = (reading["id"], reading["station_id"],
-                reading["timestamp"][:13] + ":00:00Z", reading["timestamp"],
-                reading["temperature_c"], reading["humidity_pct"],
-                reading["wind_speed_kmh"], reading["precipitation_mm"],
-                reading["meteo_temp_c"])
-        filas.append(fila)
-    cur.executemany("INSERT INTO fact_readings VALUES (?,?,?,?,?,?,?,?,?)", filas)
+    def filas():
+        for reading in readings:
+            yield (reading["id"], reading["station_id"],
+                   reading["timestamp"][:13] + ":00:00Z", reading["timestamp"],
+                   reading["temperature_c"], reading["humidity_pct"],
+                   reading["wind_speed_kmh"], reading["precipitation_mm"],
+                   reading["meteo_temp_c"])
+    sql = "INSERT OR REPLACE INTO fact_readings VALUES (?,?,?,?,?,?,?,?,?)"
+    insertar_lotes(cur, sql, filas())
 
 
 # Carga los eventos en su tabla de hechos
 def crear_eventos(cur, events):
     filas = []
     for event in events:
-        fila = (event["id"], event["road_id"], event["type"], event["severity"],
-                event["started_at"], event["resolved_at"], event["latitude"],
-                event["longitude"], event["radius_m"])
-        filas.append(fila)
-    cur.executemany("INSERT INTO fact_events VALUES (?,?,?,?,?,?,?,?,?)", filas)
+        filas.append((event["id"], event["road_id"], event["type"], event["severity"],
+                      event["started_at"], event["resolved_at"], event["latitude"],
+                      event["longitude"], event["radius_m"]))
+    insertar_lotes(cur, "INSERT OR REPLACE INTO fact_events VALUES (?,?,?,?,?,?,?,?,?)", filas)
 
 
-# Carga el puente stations-pois
+# Carga el puente stations-pois sin duplicar pares
 def crear_puentes(cur, cruces):
     filas = []
     for cruce in cruces:
-        fila = (cruce["station_id"], cruce["poi_id"], cruce["distance_m"])
-        filas.append(fila)
-    cur.executemany("INSERT INTO bridge_stations_pois VALUES (?,?,?)", filas)
+        filas.append((cruce["station_id"], cruce["poi_id"], cruce["distance_m"]))
+    sql = "INSERT OR REPLACE INTO bridge_stations_pois VALUES (?,?,?)"
+    insertar_lotes(cur, sql, filas)
 
 
-# Vacía las tablas para poder recargar sin duplicados
-def borrar_tablas(cur):
-    tablas = ["fact_readings", "fact_events", "bridge_stations_pois",
-              "dim_time", "dim_stations", "dim_pois", "dim_roads"]
-    for tabla in tablas:
-        cur.execute("DELETE FROM " + tabla)
-
-
-# Crea el modelo estrella en SQLite y lo recarga limpio
+# Crea el modelo estrella en SQLite y acumula con upsert (sin borrar)
 def crear_sqlite(staging, cruces, readings):
     con = sqlite3.connect(RUTA_DB)
     cur = con.cursor()
     cur.executescript(ESQUEMA_SQLITE)
-    borrar_tablas(cur)
     crear_estaciones(cur, staging["stations"])
     crear_puntos(cur, staging["pois"])
     crear_carreteras(cur, staging["roads"])
@@ -196,11 +200,28 @@ def crear_sqlite(staging, cruces, readings):
     con.close()
 
 
-# Escribe el esquema equivalente para MySQL
-def guardar_sql_mysql():
+# Escribe el esquema equivalente para exportar a MySQL
+def guardar_esquema_mysql():
     os.makedirs(SALIDA, exist_ok=True)
     with open(RUTA_SQL, "w", encoding="utf-8") as archivo:
         archivo.write(ESQUEMA_MYSQL)
+
+
+# Convierte NaN de pandas en None para un JSON válido
+def limpiar_nan(valor):
+    if isinstance(valor, float) and valor != valor:
+        return None
+    return valor
+
+
+# Guarda output/quarantine.json SIEMPRE, aunque la lista esté vacía
+def guardar_cuarentena(quarantine):
+    filas = []
+    for registro in quarantine:
+        fila = {clave: limpiar_nan(valor) for clave, valor in registro.items()}
+        filas.append({"dataset": fila.get("dataset"), "id": fila.get("id"),
+                      "motivo": fila.get("motivo"), "fila": fila})
+    guardar_json(RUTA_CUARENTENA, filas)
 
 
 # Porcentaje redondeado, sin dividir entre cero
@@ -290,16 +311,22 @@ def control_recuentos(raw, staging, quarantine):
     return resultado
 
 
-# Agrega las lecturas por hora con su temperatura media
-def resumen_horario(readings):
-    horas = {}
-    for reading in readings:
+# Acumula lecturas por hora dentro de un lote
+def acumular_horas(horas, lote):
+    for reading in lote:
         hora = reading["timestamp"][:13] + ":00:00Z"
         fila = horas.setdefault(hora, {"hora": hora, "lecturas": 0,
                                        "temperaturas": [], "meteo_temp_c": None})
         fila["lecturas"] += 1
         fila["temperaturas"].append(reading["temperature_c"])
         fila["meteo_temp_c"] = reading["meteo_temp_c"]
+
+
+# Agrega las lecturas por hora procesando en lotes de 1000
+def resumen_horario(readings):
+    horas = {}
+    for lote in en_lotes(readings):
+        acumular_horas(horas, lote)
     resumen = []
     for fila in horas.values():
         temp = media(fila["temperaturas"])
@@ -330,8 +357,9 @@ def contar_filas(staging):
 
 
 # Arma el bloque de integración externa del informe
-def bloque_integracion(pct_pois, pct_meteo, fuente):
-    return {"stations_con_poi_500m_pct": pct_pois,
+def bloque_integracion(pct_pois, pct_meteo, fuente, fuente_pois):
+    return {"pois_fuente": fuente_pois,
+            "stations_con_poi_500m_pct": pct_pois,
             "readings_con_meteo_pct": pct_meteo,
             "meteo_fuente": fuente,
             "nota_meteo": NOTA_METEO,
@@ -339,7 +367,8 @@ def bloque_integracion(pct_pois, pct_meteo, fuente):
 
 
 # Construye y guarda el informe con los cinco controles
-def crear_informe(raw, staging, quarantine, cruces, pct_pois, pct_meteo, fuente):
+def crear_informe(raw, staging, quarantine, cruces, pct_pois, pct_meteo,
+                  fuente, fuente_pois):
     unicidad = control_unicidad(staging)
     fk = control_fk(staging, cruces)
     resumen = {"filas_staging": contar_filas(staging),
@@ -353,7 +382,7 @@ def crear_informe(raw, staging, quarantine, cruces, pct_pois, pct_meteo, fuente)
         "rangos": control_rangos(quarantine),
         "fk": fk,
         "recuentos": control_recuentos(raw, staging, quarantine),
-        "integracion": bloque_integracion(pct_pois, pct_meteo, fuente),
+        "integracion": bloque_integracion(pct_pois, pct_meteo, fuente, fuente_pois),
     }
     guardar_json(RUTA_INFORME, informe)
     return informe
@@ -367,8 +396,11 @@ def guardar_analytics(cruces, readings):
 
 
 # Ejecuta la carga completa y devuelve el informe de calidad
-def guardar_todo(raw, staging, quarantine, cruces, pct_pois, readings, pct_meteo, fuente):
+def guardar_todo(raw, staging, quarantine, cruces, pct_pois, readings, pct_meteo,
+                 fuente, fuente_pois):
     crear_sqlite(staging, cruces, readings)
-    guardar_sql_mysql()
+    guardar_esquema_mysql()
     guardar_analytics(cruces, readings)
-    return crear_informe(raw, staging, quarantine, cruces, pct_pois, pct_meteo, fuente)
+    guardar_cuarentena(quarantine)
+    return crear_informe(raw, staging, quarantine, cruces, pct_pois,
+                         pct_meteo, fuente, fuente_pois)

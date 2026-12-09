@@ -96,35 +96,37 @@ def fase_transformacion():
     return leer_raw_para_informe(), leer_cuarentena()
 
 
-# Fase 3: carga staging y cruza stations-pois y readings-meteo
+# Fase 3: carga staging, descarga POIs OSM y cruza readings con ERA5
 def fase_integracion():
-    print("3. INTEGRACIÓN EXTERNA (stations-pois y ERA5)")
-    from src.transform import cargar_staging, cruzar_meteo, cruzar_stations_pois
+    print("3. INTEGRACIÓN EXTERNA (OSM Overpass y ERA5)")
+    from src.transform import cargar_pois, cargar_staging, cruzar_meteo, cruzar_stations_pois
     staging = cargar_staging()
-    cruces, pct_pois = cruzar_stations_pois(staging["stations"], staging["pois"])
+    pois, fuente_pois = cargar_pois(staging["pois"])
+    cruces, pct_pois = cruzar_stations_pois(staging["stations"], pois)
     readings, pct_meteo, fuente = cruzar_meteo(staging["readings"])
-    return staging, cruces, readings, pct_pois, pct_meteo, fuente
+    return staging, cruces, readings, pct_pois, pct_meteo, fuente, fuente_pois
 
 
-# Fase 4: carga SQLite/SQL/analytics y escribe el informe de calidad
+# Fase 4: carga SQLite, esquema MySQL y analytics; escribe el informe
 def fase_carga(staging, raw, quarantine, cruces, readings,
-               pct_pois, pct_meteo, fuente, inicio):
-    print("4. LOAD (SQLite, SQL MySQL, analytics y calidad)")
+               pct_pois, pct_meteo, fuente, fuente_pois, inicio):
+    print("4. LOAD (SQLite + esquema MySQL exportable, analytics y calidad)")
     from src.load import guardar_todo
     informe = guardar_todo(raw, staging, quarantine, cruces, pct_pois,
-                           readings, pct_meteo, fuente)
+                           readings, pct_meteo, fuente, fuente_pois)
     mostrar_resumen(informe, pct_pois, pct_meteo, fuente, inicio)
     return informe
 
 
-# Muestra el resumen final con los porcentajes de cruce
+# Muestra el resumen final con las fuentes y los porcentajes de cruce
 def mostrar_resumen(informe, pct_pois, pct_meteo, fuente, inicio):
     print("")
     print("Listo en " + str(round(time.time() - inicio, 2)) + " s")
     print("Filas staging: " + str(informe["resumen"]["filas_staging"]) +
           " | cuarentena: " + str(informe["resumen"]["filas_cuarentena"]))
-    print("Cruce stations-pois: " + str(pct_pois) + "%" +
-          " | cruce readings-meteo: " + str(pct_meteo) + "% (" + fuente + ")")
+    print("POIs: " + informe["integracion"]["pois_fuente"] +
+          " | stations-pois: " + str(pct_pois) + "%" +
+          " | readings-meteo: " + str(pct_meteo) + "% (" + fuente + ")")
     print("Salida: " + os.path.join(REPO, "output"))
 
 
@@ -139,11 +141,11 @@ def main():
     else:
         fase_extraccion()
         raw, quarantine = fase_transformacion()
-    staging, cruces, readings, pct_pois, pct_meteo, fuente = fase_integracion()
+    staging, cruces, readings, pct_pois, pct_meteo, fuente, fuente_pois = fase_integracion()
     if raw is None:
         raw = staging          # mismo criterio que src/main.py con --solo-46
     fase_carga(staging, raw, quarantine, cruces, readings,
-               pct_pois, pct_meteo, fuente, inicio)
+               pct_pois, pct_meteo, fuente, fuente_pois, inicio)
 
 
 if __name__ == "__main__":
