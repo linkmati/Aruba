@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 
 from .common import a_utc, separar
@@ -15,18 +16,36 @@ RANGOS = {
 }
 
 
-def limpiar_readings(df, ids_estaciones):
-    """Reglas Q09, Q10, Q12 y duplicados. Devuelve (validos, cuarentena).
-    ids_estaciones: los id de stations ya limpias."""
-    cuarentena = []
+def repetidas_en_lotes_anteriores(df, vistas):
+    """True en las lecturas cuyo (station_id, timestamp) ya apareció en un lote anterior.
+    vistas: diccionario {station_id: array con los timestamps ya vistos}. Se actualiza aquí."""
+    claves = df["timestamp"].astype("int64").to_numpy()
+    repetida = np.zeros(len(df), dtype=bool)
+    for estacion, posiciones in df.groupby("station_id").indices.items():
+        anteriores = vistas.get(estacion, np.array([], dtype="int64"))
+        repetida[posiciones] = np.isin(claves[posiciones], anteriores)
+        vistas[estacion] = np.concatenate([anteriores, claves[posiciones]])
+    return pd.Series(repetida, index=df.index)
 
-    # Duplicados: una lectura por estación y momento
-    df = df.drop_duplicates(subset=["station_id", "timestamp"], keep="last")
+
+def limpiar_readings(df, ids_estaciones, vistas=None):
+    """Reglas Q09, Q10, Q12 y Q16. Devuelve (validos, cuarentena).
+    ids_estaciones: los id de stations ya limpias.
+    vistas: si las lecturas llegan por lotes, el diccionario que recuerda los lotes anteriores."""
+    cuarentena = []
 
     # Q09: fechas a UTC + hora de Aruba; la zona horaria está pendiente de confirmar
     df = a_utc(df, "timestamp")
     df["flag_zona_horaria_dudosa"] = True
     df, malos = separar(df, df["timestamp"].isna(), "Q09", "timestamp no válido")
+    cuarentena.append(malos)
+
+    # Q16: una lectura por estación y momento, en TODO el conjunto (no solo en este lote).
+    # Se conserva la primera recibida; la repetida va a cuarentena (abril de 2026).
+    repetida = df.duplicated(subset=["station_id", "timestamp"], keep="first")
+    if vistas is not None:
+        repetida = repetida | repetidas_en_lotes_anteriores(df, vistas)
+    df, malos = separar(df, repetida, "Q16", "lectura duplicada (misma estación y timestamp)")
     cuarentena.append(malos)
 
     # Q12: la estación tiene que existir
