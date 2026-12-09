@@ -1,0 +1,118 @@
+{
+ "fecha": "2026-12-09T12:47:31Z",
+ "resumen": {
+  "filas_staging": 3112,
+  "filas_cuarentena": 0,
+  "ok": true
+ },
+ "completitud": {
+  "stations": {
+   "id": 100.0,
+   "name": 100.0,
+   "latitude": 100.0,
+   "longitude": 100.0
+  },
+  "pois": {
+   "id": 100.0,
+   "name": 100.0,
+   "type": 100.0,
+   "latitude": 100.0,
+   "longitude": 100.0
+  },
+  "roads": {
+   "id": 100.0,
+   "name": 100.0,
+   "start_lat": 100.0,
+   "start_lon": 100.0,
+   "end_lat": 100.0,
+   "end_lon": 100.0
+  },
+  "readings": {
+   "id": 100.0,
+   "station_id": 100.0,
+   "timestamp": 100.0,
+   "temperature_c": 100.0,
+   "humidity_pct": 100.0
+  },
+  "events": {
+   "id": 100.0,
+   "type": 100.0,
+   "severity": 100.0,
+   "started_at": 100.0,
+   "latitude": 100.0,
+   "longitude": 100.0
+  }
+ },
+ "unicidad": {
+  "stations": {
+   "filas": 12,
+   "ids_unicos": 12,
+   "duplicados": 0
+  },
+  "pois": {
+   "filas": 50,
+   "ids_unicos": 50,
+   "duplicados": 0
+  },
+  "roads": {
+   "filas": 50,
+   "ids_unicos": 50,
+   "duplicados": 0
+  },
+  "readings": {
+   "filas": 2000,
+   "ids_unicos": 2000,
+   "duplicados": 0
+  },
+  "events": {
+   "filas": 1000,
+   "ids_unicos": 1000,
+   "duplicados": 0
+  }
+ },
+ "rangos": {
+  "total_cuarentena": 0,
+  "por_motivo": {}
+ },
+ "fk": {
+  "readings_sin_station": 0,
+  "events_road_no_encontrado": 412,
+  "puentes_invalidos": 0
+ },
+ "recuentos": {
+  "stations": {
+   "raw": 12,
+   "staging": 12,
+   "cuarentena": 0
+  },
+  "pois": {
+   "raw": 50,
+   "staging": 50,
+   "cuarentena": 0
+  },
+  "roads": {
+   "raw": 50,
+   "staging": 50,
+   "cuarentena": 0
+  },
+  "readings": {
+   "raw": 2000,
+   "staging": 2000,
+   "cuarentena": 0
+  },
+  "events": {
+   "raw": 1000,
+   "staging": 1000,
+   "cuarentena": 0
+  }
+ },
+ "integracion": {
+  "stations_con_poi_500m_pct": 41.67,
+  "readings_con_meteo_pct": 100.0,
+  "meteo_fuente": "Open-Meteo ERA5",
+  "licencias": {
+   "OpenStreetMap": "ODbL 1.0",
+   "ERA5": "CC BY 4.0"
+  }
+ }
+}
