@@ -32,7 +32,7 @@ función donde se aplica. Los registros que no superan una regla no se borran: s
 ## Ejecución
 
     python -m transform.run_transform   # limpia la última extracción
-    python -m pytest                    # 17 pruebas unitarias
+    python -m pytest                    # 14 pruebas unitarias
 
 Cada ejecución añade una línea a `logs/transformacion.jsonl` con los registros leídos,
 válidos, en cuarentena y duplicados eliminados por dataset, y el número de rechazos por motivo.
