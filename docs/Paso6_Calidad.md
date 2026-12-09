@@ -117,8 +117,9 @@ python run_todo.py
 
 - La muestra local de POIs es parcial; el porcentaje depende de la fuente.
 - Si no hay red, OSM se rotula como `muestra_local` y ERA5 queda en 0%.
-- `readings` se guarda en JSONL y se recorre por streaming; los analytics de
-  lecturas también se escriben en JSONL por lotes. El resto de datasets pequeños
+- `readings` se lee en streaming por chunks de 100.000 (`transform/common.py`) y se
+  guarda en JSONL y se recorre por streaming; los analytics de
+  lecturas también se escriben en JSONL por lotes de 1.000 inserts (`src/load.py`). El resto de datasets pequeños
   se cargan en memoria. Para 8.6M de lecturas el límite restante es el JSON de
   `raw` en la ejecución completa, no la fase de carga.
 - El esquema MySQL es exportable, pero el pipeline no incluye driver MySQL:
