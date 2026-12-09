@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS dim_roads (
   lanes DOUBLE, speed_limit_kmh DOUBLE, length_m DOUBLE
 );
 CREATE TABLE IF NOT EXISTS dim_time (
-  hora VARCHAR(20) PRIMARY KEY, fecha DATE, anio INT, mes INT, dia INT, hora_dia INT
+  hora VARCHAR(20) PRIMARY KEY, fecha DATE, anio INT, mes INT, dia INT, hora_dia INT,
+  fecha_local DATE, hora_local INT
 );
 CREATE TABLE IF NOT EXISTS fact_readings (
   id VARCHAR(36) PRIMARY KEY, station_id VARCHAR(36), hora VARCHAR(20), timestamp DATETIME,
@@ -28,7 +29,9 @@ CREATE TABLE IF NOT EXISTS fact_readings (
 CREATE TABLE IF NOT EXISTS fact_events (
   id VARCHAR(36) PRIMARY KEY, road_id VARCHAR(36), type VARCHAR(40), severity VARCHAR(20),
   started_at DATETIME, resolved_at DATETIME, latitude DOUBLE, longitude DOUBLE, radius_m DOUBLE,
-  FOREIGN KEY (road_id) REFERENCES dim_roads(id)
+  hora VARCHAR(20),
+  FOREIGN KEY (road_id) REFERENCES dim_roads(id),
+  FOREIGN KEY (hora) REFERENCES dim_time(hora)
 );
 CREATE TABLE IF NOT EXISTS bridge_stations_pois (
   station_id VARCHAR(36), poi_id VARCHAR(36), distance_m DOUBLE,
