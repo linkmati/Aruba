@@ -60,6 +60,35 @@ fusionar los 614 locales), **91,67%** de estaciones con POI a <500 m (11/12) y
 **100%** de lecturas con meteo ERA5 (8.746.620/8.746.620; 85 tramos mensuales,
 2019-12 a 2026-12, sin meses fallidos).
 
+## Datasets versionados
+
+`datasets/` guarda una foto pequeña y honesta del proyecto, inspeccionable sin
+VPN. Lo que es completo y lo que es muestra está declarado en
+`datasets/MANIFEST.json` (filas, `sha256`, origen, fecha y
+`completo_o_muestra` por fichero):
+
+| Fichero | Filas | Estado |
+|---|---:|---|
+| `stations.json` | 12 | **completo** |
+| `pois.json` | 614 | **completo** (solo locales; los 696 OSM fusionados no van aquí) |
+| `roads.json` | 5.507 | **completo** (~3,4 MB) |
+| `readings_sample.json` | 2.000 | **muestra** de las primeras lecturas |
+| `events_sample.json` | 1.000 | **muestra** de los primeros eventos |
+
+Las dimensiones son pequeñas y por eso se versionan enteras. Las series
+grandes no: el `readings` completo son 4,3 GB en JSONL (1,9 GB en CSV) y
+`events` 60 MB; GitHub rechaza ficheros de más de 100 MB y el repo debe seguir
+siendo clonable. De ahí los nombres `_sample` explícitos y el recorte a las
+primeras 2.000 lecturas / 1.000 eventos.
+
+Lo completo no desaparece: se regenera con la API por VPN
+(`python -m extract.run --modo completa` y `python run_todo.py`) o se consulta
+en `data2/` local, fuera del repo. `data/` está ignorado por git; lo que se
+versiona aquí es solo la copia curada de `datasets/`. El manifest incluye el
+bloque `universo` (12 estaciones, 5.507 vías, 614 POIs, 8.663.436 lecturas,
+72.105 eventos de la API), el bloque `data2` y los comandos de reproducción
+completa.
+
 ## Fuentes externas y raw
 
 - **OSM:** Overpass por espejos (el principal puede banear la IP). Cada
