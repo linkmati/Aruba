@@ -21,7 +21,7 @@ función donde se aplica. Los registros que no superan una regla no se borran: s
 | Q13 | /events/{id} no da el historial de estados del evento | events | Historial SCD tipo 2: hash por versión, `valido_desde`, `valido_hasta`, `es_actual` | Versionar | `events.actualizar_historial` |
 | Q14 | `district` es un enum de 6 valores | stations | Distrito fuera de la lista | Cuarentena | `stations.limpiar_stations` |
 | Q15 | `type` (10 valores) y `severity` (4 valores) son enums | events | Valor fuera de la lista | Cuarentena | `events.limpiar_events` |
-
+| Q16 | Lecturas de abril de 2026 duplicadas con valores distintos (detectadas en la extracción) | readings | Una lectura por estación y momento en todo el conjunto, también entre lotes; la repetida va a cuarentena | Cuarentena | `readings.limpiar_readings` |
 ## Problemas resueltos en otras tareas
 
 | Problema de la Fase 1 | Dónde se resuelve |
