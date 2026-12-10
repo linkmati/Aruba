@@ -86,23 +86,29 @@ Cuando hay rechazos, cada elemento conserva la fila original:
 
 Así el archivo existe en todas las ejecuciones y se puede auditar o reprocesar.
 
-## 4. Resultados de la última ejecución local
+## 4. Resultados de la última ejecución local (datos completos)
 
-Ejecución real sobre staging + Overpass (696 POIs) + ERA5 (2026-11):
+Ejecución real sobre la raw completa (snapshot bulk + incremento), Overpass
+(696 POIs) y ERA5 (85 tramos mensuales, 2019-12 a 2026-12):
 
 | Métrica | Valor |
 |---|---:|
-| Filas en staging | **3808** |
-| Filas en cuarentena | **0** |
-| `ok` / `estado` | **true / "ok"** |
+| Filas en staging | **8.827.254** |
+| Filas en cuarentena | **227.136** (Q16) |
+| `ok` / `estado` | **true / "con_avisos"** |
 | Duplicados de `id` | 0 |
 | FK readings → stations | 0 |
-| FK events → roads | 412 (huérfanos reportados, no borrados) |
-| Pois tras fusión | **746** (50 locales + 696 OSM, 0 duplicados) |
+| FK events → roads | 0 |
+| Pois tras fusión | **1.310** (614 locales + 696 OSM, 0 duplicados) |
 | Puentes stations-POIs inválidos | 0 |
-| Stations con POI <500 m | **91.67%** (11/12) |
-| Lecturas con meteo | **100%** (2000/2000, ERA5) |
-| MySQL real | **ok**, 4505 filas en `localhost/aruba` |
+| Stations con POI <500 m | **91,67%** (11/12) |
+| Lecturas con meteo | **100%** (8.746.620/8.746.620, ERA5) |
+| MySQL real | **ok**, 8.888.178 filas en `localhost/aruba` |
+
+La cuarentena son 227.136 lecturas repetidas (misma estación y timestamp) que
+llegan duplicadas en la raw; Q16 conserva la primera y publica el resto en
+`quarantine.json`. No invalidan la carga, por eso `estado="con_avisos"`. Los 7
+eventos repetidos entre snapshots se deduplican por `id` antes de staging.
 
 La fusión `fusionar_pois()` mete los POIs OSM en `staging["pois"]` antes de
 cargar, así que `bridge_stations_pois.poi_id` siempre existe en `dim_pois`.
@@ -112,27 +118,23 @@ descarga real cacheada), `muestra_local` si no. El cruce de meteo usa
 `ERA5_no_disponible` y 0% cuando no hay red. El informe no presenta medias
 locales como si fueran externas.
 
-En esta ejecución (2026-12-10) sí hubo MySQL real: el daemon de Docker Desktop
-no estaba activo al inicio, se abrió la app, `docker compose up -d mysql`
+En esta ejecución (2026-12-10) sí hubo MySQL real: `docker compose up -d mysql`
 levantó MySQL 8 y `docker compose exec mysql mysqladmin ping` confirmó
-readiness (el servicio no define healthcheck en compose). `docker compose ps`
-muestra `aruba_upstream-mysql-1` con servicio `mysql`. El espejo cargó **4505
-filas** y `mysql.ok=true` en el informe:
+readiness. El espejo cargó **8.888.178 filas** y `mysql.ok=true` en el informe:
 
 | Tabla | Filas |
 |---|---:|
 | `dim_stations` | 12 |
-| `dim_pois` | 746 |
-| `dim_roads` | 50 |
-| `dim_time` | 514 |
-| `fact_readings` | 2000 |
-| `fact_events` | 1000 |
+| `dim_pois` | 1.310 |
+| `dim_roads` | 5.507 |
+| `dim_time` | 60.741 |
+| `fact_readings` | 8.746.620 |
+| `fact_events` | 73.805 |
 | `bridge_stations_pois` | 183 |
 
-Los 412 eventos con `road_id` fuera de la muestra local no son un error de
-carga: `events` trae más carreteras que el recorte de `roads`. El control FK los
-cuenta, el informe los expone y ninguna fase los elimina. Si se necesita FK
-perfecta, hay que ampliar `roads`, no borrar eventos.
+`fk.events_road_no_encontrado=0`: con las 5.507 vías completas todos los
+`road_id` de events existen. El control sigue contando cualquier huérfano y lo
+reporta; no se borran filas en silencio.
 
 ## 5. Acumulación de la base
 
@@ -154,13 +156,16 @@ python run_todo.py
 
 ## 7. Limitaciones
 
-- La muestra local de POIs es parcial; el porcentaje depende de la fuente.
-- Si no hay red, OSM se rotula como `muestra_local` y ERA5 queda en 0%.
-- `readings` se lee en streaming por chunks de 100.000 (`transform/common.py`) y se
-  guarda en JSONL y se recorre por streaming; los analytics de
-  lecturas también se escriben en JSONL por lotes de 1.000 inserts (`src/load.py`). El resto de datasets pequeños
-  se cargan en memoria. Para 8.6M de lecturas el límite restante es el JSON de
-  `raw` en la ejecución completa, no la fase de carga.
+- La raw trae snapshots incrementales: `readings` y `events` se leen como unión
+  de todas las ejecuciones (de la más antigua a la última) y se deduplican
+  (Q16 por estación+timestamp; events por `id` con la última versión).
+- `readings` se lee en streaming por chunks de 100.000 (`transform/common.py`),
+  se guarda en JSONL y se recorre por streaming; los analytics de lecturas
+  también se escriben en JSONL por lotes de 1.000 inserts (`src/load.py`). El
+  resto de datasets pequeños se cargan en memoria.
+- Con el universo completo, `quarantine.json` ocupa 176 MB y
+  `analytics/readings_meteo.jsonl` 4,6 GB; se generan en disco pero no se
+  versionan. El informe guarda los recuentos y motivos.
 - El esquema MySQL es exportable y `src/mysql_load.py` intenta la carga real
   con `mysql-connector-python` (dependencia opcional, import lazy). Sin
   servidor, avisa y la carga queda en SQLite; `docker compose up` levanta

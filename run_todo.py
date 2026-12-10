@@ -102,13 +102,15 @@ def csv_a_json():
 
 # Recuenta el raw que leyó la Tarea 3 sin duplicarlo en listas de dicts
 def leer_raw_para_informe():
-    from transform.common import leer_raw
+    from transform.common import ejecuciones_de, leer_raw
     from transform.roads import cargar_roads
     from transform.run_transform import leer_events
     raw = {}
     for nombre in ("stations", "pois"):
         raw[nombre] = len(leer_raw(nombre))
-    raw["readings"] = sum(len(lote) for lote in leer_raw("readings"))
+    # readings y events son incrementales: cuentan la unión de ejecuciones
+    raw["readings"] = sum(len(lote) for lote in
+                          leer_raw("readings", ejecuciones_de("readings")))
     raw["roads"] = len(cargar_roads())
     raw["events"] = len(leer_events())
     return raw

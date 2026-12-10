@@ -19,48 +19,46 @@ SQLite. Lee `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` y
 `MYSQL_DB` del entorno (defaults `localhost`, `3306`, `root`, `aruba`, `aruba`).
 Si no hay servidor, avisa y el pipeline sigue con SQLite como espejo local.
 Verificado el 2026-12-10 con `docker compose up -d mysql` (MySQL 8 en
-`localhost:3306`): **4505 filas** cargadas (12 `dim_stations`, 746 `dim_pois`,
-50 `dim_roads`, 514 `dim_time`, 2000 `fact_readings`, 1000 `fact_events`, 183
-`bridge_stations_pois`). Los timestamps ISO de SQLite se convierten a `DATETIME`
-antes de insertar. Para levantarlo:
+`localhost:3306`): **8.888.178 filas** cargadas (12 `dim_stations`, 1.310
+`dim_pois`, 5.507 `dim_roads`, 60.741 `dim_time`, 8.746.620 `fact_readings`,
+73.805 `fact_events`, 183 `bridge_stations_pois`). Los timestamps ISO de SQLite
+se convierten a `DATETIME` antes de insertar. Para levantarlo:
 
 ```bash
 docker compose up -d        # o: docker compose up -d mysql
 python run_todo.py --solo-46
 ```
 
-## Universo vs ejecución cargada
+## Snapshots completos + incrementales
 
-La API de la VPN no estaba disponible en esta ejecución (no hubo
-`API_BASE_URL` accesible), así que no se reextrajo: se usó el staging versionado
-y las descargas externas reales que sí respondieron.
+`data2/raw` trae una extracción **completa** (`20261205T181424Z_bcf795`:
+8.973.588 lecturas, 73.805 eventos, 614 POIs, 5.507 vías, 12 estaciones) y una
+**incremental** posterior (`20261205T192523Z_d91005`: 168 lecturas nuevas y 7
+actualizaciones de eventos). El snapshot final por sí solo no contiene el
+histórico: `transform/common.py` usa la última ejecución para los catálogos,
+pero `readings` y `events` se leen como **unión de todas las ejecuciones**, de
+la más antigua a la más reciente. Q16 deduplica lecturas por
+`(station_id, timestamp)` y los eventos se deduplican por `id` quedándose la
+última versión. Así el estudio usa el universo completo, no solo el delta.
 
-| Dataset | Universo real de la API | Cargado aquí |
-|---|---:|---:|
-| stations | 12 | 12 |
-| roads | 5507 | 50 (muestra de staging) |
-| pois | 614 | 746 (50 locales + 696 OSM) |
-| readings | 8.66M | 2000 |
-| events | 72.1k | 1000 |
+## Cifras de la ejecución completa (2026-12-10)
 
-Cifras de la última ejecución real (2026-12-10, staging versionado + Overpass +
-ERA5, con MySQL 8 vía Docker): 3808 filas en staging, 0 en cuarentena, 0
-duplicados, 0 readings sin estación, 91.67% de estaciones con POI a <500 m
-(11/12), 100% de lecturas con meteo (2000/2000, ERA5 2026-11) y 412 eventos con
-`road_id` fuera de la muestra de 50 vías (se reportan, no se borran). MySQL real
-cargó 4505 filas.
+| Dataset | Raw | Staging | Cuarentena |
+|---|---:|---:|---:|
+| stations | 12 | 12 | 0 |
+| pois | 614 (+696 OSM) | **1.310** | 0 |
+| roads | 5.785 (5.507 + detalle) | 5.507 | 0 |
+| readings | **8.973.756** | **8.746.620** | **227.136 (Q16)** |
+| events | 73.812 | 73.805 | 0 |
 
-Qué es completo y qué sigue siendo muestra:
-
-- **Completo sin VPN:** OSM (696 POIs reales de Overpass; 746 tras fusionar los
-  50 locales) y ERA5 (100% de las lecturas cargadas, mes 2026-11 completo). No
-  cubre el universo de 8.66M lecturas porque no se reextrajo la API.
-- **Muestra (requiere VPN/API):** 50 vías de 5507, 2000 lecturas de 8.66M y
-  1000 eventos de 72.1k. Por eso los 412 eventos con `road_id` fuera de la
-  muestra no son un fallo de carga.
-
-El límite de 8.66M lecturas es de streaming: `src/load.py` inserta por lotes de
-1000.
+Totales: **8.827.254 filas en staging** y **227.136 en cuarentena** (todas
+lecturas duplicadas del mismo instante; no son datos corruptos). Estado
+`ok=true`, `estado="con_avisos"` por esa cuarentena, **0 duplicados de id** en
+staging, **0 lecturas sin estación**, **0 eventos con `road_id` fuera** y **0
+puentes inválidos**. Integración real: 696 POIs de Overpass (1.310 tras
+fusionar los 614 locales), **91,67%** de estaciones con POI a <500 m (11/12) y
+**100%** de lecturas con meteo ERA5 (8.746.620/8.746.620; 85 tramos mensuales,
+2019-12 a 2026-12, sin meses fallidos).
 
 ## Fuentes externas y raw
 
@@ -78,22 +76,25 @@ El límite de 8.66M lecturas es de streaming: `src/load.py` inserta por lotes de
 Antes de cargar, `fusionar_pois()` mezcla en `staging["pois"]` los POIs OSM
 (`id` con prefijo `osm-`, mismo esquema) sin duplicar por `id`. Así todo
 `bridge_stations_pois.poi_id` existe en `dim_pois`; el control
-`fk.puentes_invalidos` queda en 0.
+`fk.puentes_invalidos` queda en 0. En esta ejecución hay 170 pares
+estación-POI a <500 m calculados con los 696 POIs OSM.
 
 ## Calidad graduada
 
 `resumen.ok` exige solo `duplicados == 0` y `readings_sin_station == 0`. Una
 fila en cuarentena ya no invalida la carga: se informa en `resumen.avisos`
-(`["N en cuarentena"]`) y `resumen.estado` pasa a `con_avisos`. Si se rompe la
-condición dura, `estado` es `fallo`.
+(`["227136 en cuarentena"]`) y `resumen.estado` pasa a `con_avisos`. Si se rompe
+la condición dura, `estado` es `fallo`.
 
 ## Salidas
 
 - `output/informe_calidad.json`: cinco controles + integración + estado MySQL.
 - `output/quarantine.json`: rechazos con `dataset`, `id`, `motivo` y `fila`;
   siempre se escribe, aunque sea `[]`.
-- `output/analytics/`: pares stations-POIs, lecturas con meteo (JSONL) y
-  resumen horario.
+- `output/analytics/`: pares stations-POIs, lecturas con meteo (JSONL de
+  4,6 GB) y resumen horario (60.741 horas). El JSONL completo y
+  `quarantine.json` (176 MB) se generan en disco pero **no se versionan** por
+  tamaño; el informe conserva los recuentos y motivos.
 - `output/aruba.db`: SQLite que acumula con `INSERT OR REPLACE`.
 - `output/modelo_estrella.sql`: esquema exportable a MySQL.
 

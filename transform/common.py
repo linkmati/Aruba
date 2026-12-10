@@ -11,12 +11,21 @@ LON_MIN, LON_MAX = -70.2, -69.8
 
 
 
-def _carpeta_raw(dataset, ejecucion=None):
-    """Carpeta de la ejecución pedida (o la más reciente)."""
+def ejecuciones_de(dataset):
+    """Nombres de todas las ejecuciones del dataset, de la más antigua a la última."""
     carpeta = RAW / dataset
+    return sorted(p.name for p in carpeta.iterdir() if p.is_dir())
+
+
+def _carpetas_raw(dataset, ejecucion=None):
+    """Carpetas de las ejecuciones pedidas (o solo la más reciente).
+    `ejecucion` puede ser un nombre o una lista de nombres; las series
+    incrementales (readings, events) se leen como unión de todas ellas."""
     if ejecucion is None:
-        ejecucion = sorted(p.name for p in carpeta.iterdir())[-1]
-    return carpeta / ejecucion
+        ejecucion = [ejecuciones_de(dataset)[-1]]
+    elif isinstance(ejecucion, str):
+        ejecucion = [ejecucion]
+    return [RAW / dataset / nombre for nombre in ejecucion]
 
 
 def _leer_json_gz(fichero):
@@ -118,11 +127,12 @@ def _leer_json_gz(fichero):
 
 def _iterar_datos(dataset, ejecucion=None):
     """Genera las filas del raw ya con su trazabilidad."""
-    for fichero in sorted(_carpeta_raw(dataset, ejecucion).glob("*.json.gz")):
-        for metadata, d in _leer_json_gz(fichero):
-            d["_ejecucion"] = metadata["ejecucion"]
-            d["_extraido_en"] = metadata["extraido_en"]
-            yield d
+    for carpeta in _carpetas_raw(dataset, ejecucion):
+        for fichero in sorted(carpeta.glob("*.json.gz")):
+            for metadata, d in _leer_json_gz(fichero):
+                d["_ejecucion"] = metadata["ejecucion"]
+                d["_extraido_en"] = metadata["extraido_en"]
+                yield d
 
 
 def iterar_raw(dataset, ejecucion=None, chunksize=100000):

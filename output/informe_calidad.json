@@ -1,11 +1,13 @@
 {
- "fecha": "2026-12-10T16:36:17Z",
+ "fecha": "2026-12-10T18:35:50Z",
  "resumen": {
-  "filas_staging": 3808,
-  "filas_cuarentena": 0,
+  "filas_staging": 8827254,
+  "filas_cuarentena": 227136,
   "ok": true,
-  "avisos": [],
-  "estado": "ok"
+  "avisos": [
+   "227136 en cuarentena"
+  ],
+  "estado": "con_avisos"
  },
  "completitud": {
   "stations": {
@@ -52,33 +54,35 @@
    "duplicados": 0
   },
   "pois": {
-   "filas": 746,
-   "ids_unicos": 746,
+   "filas": 1310,
+   "ids_unicos": 1310,
    "duplicados": 0
   },
   "roads": {
-   "filas": 50,
-   "ids_unicos": 50,
+   "filas": 5507,
+   "ids_unicos": 5507,
    "duplicados": 0
   },
   "readings": {
-   "filas": 2000,
-   "ids_unicos": 2000,
+   "filas": 8746620,
+   "ids_unicos": 8746620,
    "duplicados": 0
   },
   "events": {
-   "filas": 1000,
-   "ids_unicos": 1000,
+   "filas": 73805,
+   "ids_unicos": 73805,
    "duplicados": 0
   }
  },
  "rangos": {
-  "total_cuarentena": 0,
-  "por_motivo": {}
+  "total_cuarentena": 227136,
+  "por_motivo": {
+   "lectura duplicada (misma estación y timestamp)": 227136
+  }
  },
  "fk": {
   "readings_sin_station": 0,
-  "events_road_no_encontrado": 412,
+  "events_road_no_encontrado": 0,
   "puentes_invalidos": 0
  },
  "recuentos": {
@@ -88,23 +92,23 @@
    "cuarentena": 0
   },
   "pois": {
-   "raw": 746,
-   "staging": 746,
-   "cuarentena": 0
-  },
-  "roads": {
-   "raw": 50,
-   "staging": 50,
+   "raw": 614,
+   "staging": 1310,
    "cuarentena": 0
   },
   "readings": {
-   "raw": 2000,
-   "staging": 2000,
+   "raw": 8973756,
+   "staging": 8746620,
+   "cuarentena": 227136
+  },
+  "roads": {
+   "raw": 5785,
+   "staging": 5507,
    "cuarentena": 0
   },
   "events": {
-   "raw": 1000,
-   "staging": 1000,
+   "raw": 73812,
+   "staging": 73805,
    "cuarentena": 0
   }
  },

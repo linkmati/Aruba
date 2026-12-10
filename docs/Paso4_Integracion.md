@@ -62,25 +62,26 @@ medias locales ni con datos sintéticos. Si falla solo una parte, la fuente es
 `integracion.meteo_meses_fallidos` lista los meses que no respondieron. Cada
 error de red se guarda con su tramo en `integracion.meteo_errores`.
 
-## 5. Resultados de la última ejecución local
+## 5. Resultados de la última ejecución local (datos completos)
 
-Staging comprobado: **3808 filas** (12 estaciones, 746 POIs tras fusionar 696
-OSM, 50 carreteras, 2000 lecturas y 1000 eventos). Cuarentena de esta muestra:
-**0**.
+Staging comprobado: **8.827.254 filas** (12 estaciones, **1.310 POIs** tras
+fusionar 696 OSM + 614 locales, **5.507 carreteras**, **8.746.620 lecturas** y
+**73.805 eventos**). Cuarentena: **227.136** lecturas duplicadas (regla Q16,
+misma estación y timestamp).
 
 | Cruce | Resultado local | Nota |
 |---|---:|---|
-| Stations con POI <500 m | **91.67%** (11/12) | 696 POIs de Overpass |
-| Lecturas con meteo | **100%** (2000/2000) | ERA5 2026-11 |
+| Stations con POI <500 m | **91,67%** (11/12) | 696 POIs de Overpass |
+| Lecturas con meteo | **100%** (8.746.620/8.746.620) | ERA5 2019-12 a 2026-12 (85 tramos, 0 fallidos) |
 
-Si Overpass no responde, el porcentaje baja al de la muestra local de 50 POIs
-(41.67%); el informe siempre indica cuál se usó. El porcentaje de meteo no se
+Si Overpass no responde, el porcentaje se recalcula con el catálogo local (614
+POIs) y el informe siempre indica cuál se usó. El porcentaje de meteo no se
 inventa: se lee de la descarga real o queda en 0 con `ERA5_no_disponible`.
 Cada descarga externa queda además cruda en `data/raw/osm/` y `data/raw/era5/`.
 
-El informe también deja `fk.events_road_no_encontrado=412`: 412 eventos
-apuntan a carreteras que no están en la muestra local de `roads`. Son huérfanos
-reportados, no borrados; el detalle está en el Paso 6.
+El informe deja `fk.events_road_no_encontrado=0`: con las 5.507 carreteras
+completas todos los `road_id` de events existen. Si alguno no existiera se
+reportaría sin borrar la fila (ver Paso 6).
 
 ## 6. Salidas reales
 
@@ -112,10 +113,11 @@ y sin depender de Overpass/Open-Meteo.
 
 ## 8. Limitaciones
 
-- La muestra local de POIs y carreteras es parcial; el porcentaje es una cota.
+- El catálogo local de POIs es una foto del snapshot; el cruce externo usa los
+  696 POIs de Overpass descargados en esta ejecución.
 - Una sola celda ERA5 (~25 km) cubre toda la isla.
 - Si no hay red, OSM se rotula como muestra y ERA5 queda no disponible; el
   pipeline no disfraza ninguna de las dos cosas.
 - `readings` se escribe en JSONL y `agregar_meteo()` es un generador: la carga
-  consume fila a fila y escribe `readings_meteo.jsonl` por lotes. Los datasets
-  pequeños siguen en JSON en memoria.
+  consume fila a fila y escribe `readings_meteo.jsonl` por lotes (4,6 GB con
+  las 8,75M lecturas). Los datasets pequeños siguen en JSON en memoria.

@@ -1,6 +1,8 @@
 """Transformación y limpieza (Tarea 3).
 Uso:  python -m transform.run_transform
-Lee la última ejecución de data/raw, limpia cada dataset y deja:
+Lee el raw de data/raw: catálogos de la última ejecución y series incrementales
+(readings, events) como unión de todas las ejecuciones, deduplicadas por Q16/id.
+Deja:
   data/staging/<dataset>.csv     -> registros válidos
   data/cuarentena/<dataset>.csv  -> registros rechazados, con regla_id y motivo
   logs/transformacion.jsonl      -> resumen de cada ejecución"""
@@ -10,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .common import iterar_raw, leer_raw
+from .common import ejecuciones_de, iterar_raw, leer_raw
 from .roads import cargar_roads, limpiar_roads
 from .stations import limpiar_stations
 from .pois import limpiar_pois
@@ -29,14 +31,20 @@ def guardar(df, carpeta, nombre):
 
 
 def leer_events():
-    """Eventos de la última ejecución + el detalle de los que seguían abiertos."""
-    df = leer_raw("events")
-    ejecucion = df["_ejecucion"].iloc[0] if len(df) else None
-    try:
-        detalle = leer_raw("events_detalle", ejecucion)
-        df = pd.concat([df, detalle], ignore_index=True)
-    except (FileNotFoundError, TypeError):
-        pass
+    """Eventos de todas las ejecuciones (completa + incrementales) y el detalle
+    de los que seguían abiertos en cada una."""
+    ejecuciones = ejecuciones_de("events")
+    if not ejecuciones:
+        return pd.DataFrame()
+    df = leer_raw("events", ejecuciones)
+    detalles = []
+    for ejecucion in ejecuciones:
+        try:
+            detalles.append(leer_raw("events_detalle", ejecucion))
+        except (FileNotFoundError, TypeError):
+            continue
+    if detalles:
+        df = pd.concat([df] + detalles, ignore_index=True)
     return df
 
 
@@ -70,7 +78,9 @@ def ejecutar():
     roads, cuar = limpiar_roads(crudo.copy())
     procesar("roads", crudo, roads, cuar)
 
-    # 2) Lecturas (comprueban que la estación existe), por lotes para no cargar 8.6M
+    # 2) Lecturas (comprueban que la estación existe), por lotes para no cargar 8.6M.
+    #    Se unen todas las ejecuciones: la completa trae el histórico y las
+    #    incrementales solo lo nuevo; Q16 deduplica entre lotes y entre snapshots.
     STAGING.mkdir(parents=True, exist_ok=True)
     CUARENTENA.mkdir(parents=True, exist_ok=True)
     leidos = validos = en_cuarentena = 0
@@ -80,7 +90,7 @@ def ejecutar():
     ruta_cuarentena = CUARENTENA / "readings.csv"
     primero = True
     vistas = {}     # Q16: recuerda los timestamps de cada estación entre lotes
-    for lote in iterar_raw("readings"):
+    for lote in iterar_raw("readings", ejecuciones_de("readings")):
         lote_validos, lote_cuarentena = limpiar_readings(lote, stations["id"], vistas)
         leidos += len(lote)
         validos += len(lote_validos)
