@@ -1,5 +1,5 @@
 {
- "fecha": "2026-12-09T23:38:55Z",
+ "fecha": "2026-12-10T16:36:17Z",
  "resumen": {
   "filas_staging": 3808,
   "filas_cuarentena": 0,
@@ -125,7 +125,7 @@
   }
  },
  "mysql": {
-  "ok": false,
-  "mensaje": "no hay servidor en localhost:3306 (2003 (HY000): Can't connect to MySQL server on 'localhost:3306' (61)); sigo con SQLite"
+  "ok": true,
+  "mensaje": "cargado en localhost/aruba"
  }
 }

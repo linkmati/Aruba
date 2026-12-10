@@ -13,9 +13,11 @@ Archivos que produce cada ejecución:
 - `output/analytics/`: cruces y resumen horario.
 - `output/aruba.db`: SQLite que acumula con `INSERT OR REPLACE`.
 - `output/modelo_estrella.sql`: esquema exportable a MySQL.
-- MySQL real: `src/mysql_load.py` intenta espejar el estrella con
+- MySQL real: `src/mysql_load.py` espeja el estrella con
   `mysql-connector-python` (opcional, import lazy); sin servidor avisa y sigue
-  con SQLite.
+  con SQLite. Los timestamps ISO de SQLite (`...T...Z`) se normalizan a
+  `YYYY-MM-DD HH:MM:SS` antes del `INSERT` porque MySQL `DATETIME` no acepta
+  la `Z`.
 
 ## 2. Los cinco controles
 
@@ -100,15 +102,32 @@ Ejecución real sobre staging + Overpass (696 POIs) + ERA5 (2026-11):
 | Puentes stations-POIs inválidos | 0 |
 | Stations con POI <500 m | **91.67%** (11/12) |
 | Lecturas con meteo | **100%** (2000/2000, ERA5) |
+| MySQL real | **ok**, 4505 filas en `localhost/aruba` |
 
 La fusión `fusionar_pois()` mete los POIs OSM en `staging["pois"]` antes de
 cargar, así que `bridge_stations_pois.poi_id` siempre existe en `dim_pois`.
 El cruce de POIs usa la fuente indicada en `integracion.pois_fuente`:
-`OpenStreetMap Overpass` si la descarga funciona, `muestra_local` si no. El
-cruce de meteo usa `ERA5_no_disponible` y 0% cuando no hay red. El informe no
-presenta medias locales como si fueran externas. En esta ejecución MySQL no
-tenía servidor en `localhost:3306`; el informe lo deja en `mysql.mensaje` y la
-carga real quedó en SQLite.
+`OpenStreetMap Overpass` si la descarga funciona (o si se reutiliza la última
+descarga real cacheada), `muestra_local` si no. El cruce de meteo usa
+`ERA5_no_disponible` y 0% cuando no hay red. El informe no presenta medias
+locales como si fueran externas.
+
+En esta ejecución (2026-12-10) sí hubo MySQL real: el daemon de Docker Desktop
+no estaba activo al inicio, se abrió la app, `docker compose up -d mysql`
+levantó MySQL 8 y `docker compose exec mysql mysqladmin ping` confirmó
+readiness (el servicio no define healthcheck en compose). `docker compose ps`
+muestra `aruba_upstream-mysql-1` con servicio `mysql`. El espejo cargó **4505
+filas** y `mysql.ok=true` en el informe:
+
+| Tabla | Filas |
+|---|---:|
+| `dim_stations` | 12 |
+| `dim_pois` | 746 |
+| `dim_roads` | 50 |
+| `dim_time` | 514 |
+| `fact_readings` | 2000 |
+| `fact_events` | 1000 |
+| `bridge_stations_pois` | 183 |
 
 Los 412 eventos con `road_id` fuera de la muestra local no son un error de
 carga: `events` trae más carreteras que el recorte de `roads`. El control FK los

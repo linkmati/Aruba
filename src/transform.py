@@ -192,7 +192,19 @@ def fusionar_pois(staging_pois, pois):
     return list(fusion.values())
 
 
-# Usa POIs reales de Overpass o la muestra local rotulada como tal
+# Reutiliza la última descarga OSM real normalizada si Overpass no responde
+def leer_osm_cache():
+    if not os.path.exists(RUTA_OSM):
+        return None
+    try:
+        with open(RUTA_OSM, encoding="utf-8") as archivo:
+            pois = json.load(archivo)
+    except (ValueError, OSError):
+        return None
+    return pois or None
+
+
+# Usa POIs reales de Overpass (o su caché real) antes que la muestra local
 def cargar_pois(staging_pois, offline=False):
     if offline:
         print("   POIs fuente: muestra_local (offline, sin Overpass)")
@@ -204,6 +216,11 @@ def cargar_pois(staging_pois, offline=False):
         print("   POIs fuente: OpenStreetMap Overpass (" + str(len(pois)) + ")")
         return pois, "OpenStreetMap Overpass", None
     error = errores[0]["error"] if errores else "Overpass no devolvio elementos"
+    pois = leer_osm_cache()
+    if pois:
+        print("   POIs fuente: OpenStreetMap Overpass en caché (" +
+              str(len(pois)) + ") · " + error)
+        return pois, "OpenStreetMap Overpass", error
     print("   POIs fuente: muestra_local (pois.json), NO OpenStreetMap · " + error)
     return staging_pois, "muestra_local", error
 

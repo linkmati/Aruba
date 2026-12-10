@@ -32,10 +32,12 @@ respaldo. Si responde, `normalizar_pois_osm()` convierte los nodos al contrato d
 `data/raw/osm/pois_YYYYMMDDTHHMMSSZ.json` y una copia normalizada en
 `data/external/osm_pois.json`.
 
-Si Overpass falla, `cargar_pois()` usa `data/staging/pois.json` y lo rotula
-como **`muestra_local`**, nunca como OpenStreetMap. La fuente y el texto del
-error quedan escritos en `integracion.pois_fuente` y `integracion.pois_error`
-del informe. Con `--offline` o `--solo-46` no se llama a Overpass en absoluto.
+Si Overpass falla, `cargar_pois()` reutiliza la última descarga real
+normalizada en `data/external/osm_pois.json` (misma fuente OpenStreetMap); solo
+si ese caché no existe usa `data/staging/pois.json` y lo rotula
+**`muestra_local`**, nunca como OpenStreetMap. La fuente y el texto del error
+quedan escritos en `integracion.pois_fuente` y `integracion.pois_error` del
+informe. Con `--offline` o `--solo-46` no se llama a Overpass en absoluto.
 
 ## 4. Claves de unión
 

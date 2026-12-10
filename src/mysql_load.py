@@ -5,6 +5,9 @@ import sqlite3
 TABLAS = ["dim_stations", "dim_pois", "dim_roads", "dim_time",
           "fact_readings", "fact_events", "bridge_stations_pois"]
 LOTE = 1000
+# SQLite guarda ISO 8601 con T y Z; MySQL DATETIME espera "YYYY-MM-DD HH:MM:SS"
+FECHAS_MYSQL = {"fact_readings": {"timestamp"},
+                "fact_events": {"started_at", "resolved_at"}}
 
 
 # Lee la configuración MySQL del entorno con los defaults de docker-compose
@@ -35,13 +38,26 @@ def preparar_base(cur, esquema, database):
         cur.execute(limpia)
 
 
+# Pasa un timestamp ISO de SQLite ("...T...Z") al formato DATETIME de MySQL
+def fecha_mysql(valor):
+    if isinstance(valor, str) and len(valor) >= 19 and valor[10] == "T":
+        return valor[:10] + " " + valor[11:19]
+    return valor
+
+
 # Espeja una tabla de SQLite a MySQL en lotes de 1000 filas
 def copiar_tabla(origen, destino, tabla):
     cur = origen.execute("SELECT * FROM " + tabla)
-    marcas = ",".join(["%s"] * len(cur.description))
+    columnas = [descripcion[0] for descripcion in cur.description]
+    fechas = FECHAS_MYSQL.get(tabla, set())
+    indices = {i for i, columna in enumerate(columnas) if columna in fechas}
+    marcas = ",".join(["%s"] * len(columnas))
     sql = "INSERT INTO " + tabla + " VALUES (" + marcas + ")"
     total = 0
     for lote in iter(lambda: cur.fetchmany(LOTE), []):
+        if indices:
+            lote = [tuple(fecha_mysql(valor) if i in indices else valor
+                          for i, valor in enumerate(fila)) for fila in lote]
         destino.executemany(sql, lote)
         total += len(lote)
     return total
@@ -84,7 +100,7 @@ def cargar_desde_sqlite(ruta_db, esquema):
         filas = volcar(cfg, ruta_db, esquema)
     except Exception as error:
         destino = cfg["host"] + ":" + str(cfg["port"])
-        return aviso("no hay servidor en " + destino + " (" + str(error) +
+        return aviso("fallo MySQL en " + destino + " (" + str(error) +
                      "); sigo con SQLite")
     destino = cfg["host"] + "/" + cfg["database"]
     print("   MySQL: " + str(filas) + " filas en " + destino)
