@@ -1,3 +1,6 @@
+# MySQL para el espejo del modelo estrella y, opcionalmente, el pipeline en un contenedor.
+#   docker compose up -d mysql                              -> arranca MySQL
+#   docker compose run --rm pipeline --modo completa        -> pipeline completo dentro de Docker
 services:
   mysql:
     image: mysql:8
@@ -8,6 +11,20 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+
+  pipeline:
+    build: .
+    profiles: ["pipeline"]          # no arranca con «up»; se lanza con «docker compose run»
+    env_file: .env
+    environment:
+      MYSQL_HOST: mysql             # dentro de la red de Docker, MySQL se llama «mysql»
+      MYSQL_PORT: "3306"
+    depends_on:
+      - mysql
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./output:/app/output
 
 volumes:
   mysql_data:

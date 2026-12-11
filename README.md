@@ -4,7 +4,21 @@ Pipeline de datos de Aruba: extracción, transformación, integración externa
 (OSM + ERA5), carga SQLite con espejo MySQL opcional, analytics y control de
 calidad. Todo se orquesta con `run_todo.py`.
 
-## Ejecución
+## Ejecución con el orquestador (Tarea 7)
+
+Un único comando para todo el pipeline, con modo completo o incremental, reanudación y log por
+ejecución. Detalle en [`docs/Tarea7_Orquestacion.md`](docs/Tarea7_Orquestacion.md).
+
+```bash
+pip install -r requirements.txt
+copy .env.example .env                    # Linux/macOS: cp .env.example .env
+python -m pipeline --modo completa        # primera carga (necesita VPN)
+python -m pipeline --modo incremental     # cargas posteriores: solo lo nuevo
+python -m pipeline --modo completa --offline       # sin red: transformación + carga sin OSM/ERA5
+python -m pipeline --modo incremental --desde carga  # reanudar tras un fallo
+```
+
+## Ejecución con run_todo.py
 
 ```bash
 python run_todo.py             # pipeline completo (necesita API/VPN)
