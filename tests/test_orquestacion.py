@@ -14,11 +14,13 @@ ENTORNO_OK = {"API_BASE_URL": "http://api.test/api/v1"}
 class Lanzador:
     """Sustituye a subprocess.run: apunta los comandos y falla en el paso indicado."""
 
-    def __init__(self, falla_en=None):
-        self.comandos, self.falla_en = [], falla_en
+    def __init__(self, falla_en=None, interrumpe_en=None):
+        self.comandos, self.falla_en, self.interrumpe_en = [], falla_en, interrumpe_en
 
     def __call__(self, cmd, cwd=None, env=None):
         self.comandos.append(cmd)
+        if paso_de(cmd) == self.interrumpe_en:
+            raise KeyboardInterrupt
         return SimpleNamespace(returncode=1 if paso_de(cmd) == self.falla_en else 0)
 
 
@@ -82,6 +84,28 @@ class TestComprobaciones(unittest.TestCase):
                 run.os.environ.pop("PRUEBA_ARUBA_B", None)
         self.assertFalse(run.cargar_env(Path(d) / "no_existe.env"))
 
+    def test_env_con_bom_comentarios_y_export(self):
+        # El Bloc de notas puede guardar con BOM; los comentarios al final de línea no forman parte del valor
+        with tempfile.TemporaryDirectory() as d:
+            env = Path(d) / ".env"
+            env.write_text("API_BASE_URL=http://api.test/v1  # con VPN\nexport OTRA='a # b'\n", encoding="utf-8-sig")
+            valores = run.leer_env(env)
+        self.assertEqual(valores["API_BASE_URL"], "http://api.test/v1")
+        self.assertEqual(valores["OTRA"], "a # b")
+
+    def test_fallo_al_importar_un_paquete_no_revienta(self):
+        def buscar(m):
+            if m == "extract.run":
+                raise ValueError("config rota")
+            return object()
+        problemas = run.comprobar(PASOS, ENTORNO_OK, buscar_modulo=buscar)
+        self.assertEqual(len(problemas), 1)
+        self.assertIn("ValueError: config rota", problemas[0])
+
+    def test_detecta_librerias_sin_instalar(self):
+        problemas = run.comprobar(PASOS, ENTORNO_OK, buscar_modulo=lambda m: None if m == "pandas" else object())
+        self.assertEqual(problemas, ["falta la librería pandas (pip install -r requirements.txt)"])
+
 
 class TestEjecucion(unittest.TestCase):
     def setUp(self):
@@ -126,8 +150,21 @@ class TestEjecucion(unittest.TestCase):
 
     def test_offline_salta_la_extraccion(self):
         with tempfile.TemporaryDirectory() as d:
-            codigo = run.main(["--modo", "completa", "--offline", "--plan", "--env", str(Path(d) / "vacio.env")])
+            env = Path(d) / "vacio.env"
+            env.write_text("", encoding="utf-8")
+            codigo = run.main(["--modo", "completa", "--offline", "--plan", "--env", str(env)])
         self.assertEqual(codigo, 0)          # sin extracción no hace falta API_BASE_URL
+
+    def test_env_explicito_inexistente_se_avisa(self):
+        with tempfile.TemporaryDirectory() as d:
+            codigo = run.main(["--modo", "completa", "--offline", "--plan", "--env", str(Path(d) / "no.env")])
+        self.assertEqual(codigo, 2)
+
+    def test_ctrl_c_deja_el_fin_en_el_log(self):
+        lz = Lanzador(interrumpe_en="transformacion")
+        self.assertEqual(run.ejecutar(list(PASOS), "completa", log=self.log, lanzar=lz), 130)
+        fin = self.eventos()[-1]
+        self.assertEqual((fin["evento"], fin["estado"], fin["paso_fallido"]), ("fin", "interrumpido", "transformacion"))
 
     def test_main_no_ejecuta_si_faltan_requisitos(self):
         with tempfile.TemporaryDirectory() as d:
