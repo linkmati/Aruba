@@ -46,14 +46,15 @@ python -m pipeline --modo incremental    # cargas posteriores: solo lo nuevo
 |---|---|
 | `--modo completa` | la extracción ignora las marcas de agua y pide todo el histórico |
 | `--modo incremental` | catálogos completos; lecturas y eventos desde la última marca de agua |
-| `--offline` | sin red: salta la extracción y carga sin Overpass ni ERA5 (usa la `data/raw` ya extraída) |
+| `--offline` | sin API ni fuentes externas: salta la extracción y carga sin Overpass ni ERA5 (usa la `data/raw` ya extraída; MySQL local sí se usa si está arrancado) |
 | `--reconciliar` | la extracción relee el histórico de eventos (recoge los publicados con fecha pasada) |
 | `--desde PASO` | reanuda desde un paso: `extraccion`, `transformacion` o `carga` |
 | `--solo PASO` | ejecuta un único paso |
-| `--plan` | muestra los comandos de cada paso y comprueba la configuración sin ejecutar nada |
+| `--plan` | muestra los comandos de cada paso y comprueba la configuración (fichero `.env`, variables, librerías y módulos) sin ejecutar nada |
+| `--env FICHERO` | usa otro fichero de configuración en lugar de `.env` |
 
 Si un paso falla, el pipeline se detiene, devuelve un código de salida distinto de 0 y muestra el
-comando exacto para reanudar. Ejemplo real:
+comando exacto para reanudar. Ejemplo de salida:
 
 ```
 ERROR: el paso «carga» terminó con código 1. Pipeline detenido.
@@ -63,11 +64,26 @@ ERROR: el paso «carga» terminó con código 1. Pipeline detenido.
 Sin VPN se pueden repetir la transformación y la carga sobre las extracciones ya guardadas:
 `python -m pipeline --modo completa --offline`.
 
+Si se interrumpe con Ctrl+C, el log registra el paso como `interrumpido`, devuelve el código 130 y
+también indica cómo reanudar.
+
 **Alternativa con Docker** (no hace falta instalar Python):
 
 ```bash
+docker compose up -d mysql                          # antes, y esperar unos segundos a que acepte conexiones
 docker compose run --rm pipeline --modo completa
 ```
+
+El contenedor llega a la API a través de la VPN del equipo anfitrión; según el cliente VPN puede no
+funcionar. Esta vía no se ha probado contra la API real.
+
+## Estado de las pruebas
+
+- 21 tests del orquestador (`python -m pytest tests/test_orquestacion.py`).
+- Transformación y carga de principio a fin con una capa raw sintética, también con `--offline`.
+- Incremental con datos sintéticos: 143 lecturas + 2 nuevas en otra extracción = 145; repetir deja 145.
+- Pendiente: ejecución completa a través del orquestador contra la API real (necesita VPN). Las
+  cifras de la ejecución real del README proceden de `run_todo.py`, que llama a las mismas funciones.
 
 `run_todo.py` sigue funcionando como antes; `python -m pipeline` añade el modo completo o
 incremental de la extracción, la reanudación por pasos y el registro de ejecuciones.
