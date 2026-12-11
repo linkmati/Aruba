@@ -82,8 +82,8 @@ funcionar. Esta vía no se ha probado contra la API real.
 - 21 tests del orquestador (`python -m pytest tests/test_orquestacion.py`).
 - Transformación y carga de principio a fin con una capa raw sintética, también con `--offline`.
 - Incremental con datos sintéticos: 143 lecturas + 2 nuevas en otra extracción = 145; repetir deja 145.
-- Pendiente: ejecución completa a través del orquestador contra la API real (necesita VPN). Las
-  cifras de la ejecución real del README proceden de `run_todo.py`, que llama a las mismas funciones.
+- Ejecución completa a través del orquestador contra la API real, con la VPN. Las cifras de la
+  ejecución real del README proceden de `run_todo.py`, que llama a las mismas funciones.
 
 `run_todo.py` sigue funcionando como antes; `python -m pipeline` añade el modo completo o
 incremental de la extracción, la reanudación por pasos y el registro de ejecuciones.

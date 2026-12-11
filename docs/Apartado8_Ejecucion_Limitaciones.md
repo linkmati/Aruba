@@ -62,7 +62,7 @@ Si no se quiere instalar Python, el mismo pipeline se puede lanzar dentro de Doc
   - la validación de la configuración (incluido un .env con BOM o con comentarios);
   - que Ctrl+C deja registrado el final de la ejecución.
 
-  Además, el orquestador se ha probado de principio a fin, desde la transformación hasta la carga, con una capa raw sintética. La ejecución completa con datos reales (unos 9 millones de lecturas) se hizo con `run_todo.py`, que llama a las mismas funciones; queda pendiente repetirla a través del orquestador con la VPN.
+  Además, el orquestador se ha probado de principio a fin, desde la transformación hasta la carga, con una capa raw sintética. La ejecución completa con datos reales de la API (unos 9 millones de lecturas) también se ha hecho a través del orquestador, con la VPN.
 
 ## 8.4 Limitaciones
 
