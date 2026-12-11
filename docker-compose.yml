@@ -1,42 +1,30 @@
-# Ejecución reproducible del pipeline en un contenedor (mismo Python y mismas dependencias en
-# cualquier máquina). La configuración viene de .env, que no se sube a Git.
-#
-#   docker compose run --rm pipeline --modo completa      -> pipeline completo
-#   docker compose run --rm pipeline --modo incremental   -> carga incremental
-#   docker compose --profile mysql up -d                  -> (opcional) MySQL con el esquema estrella
-#
-# La API solo es accesible con la VPN: el equipo anfitrión tiene que estar conectado.
+# MySQL para el espejo del modelo estrella y, opcionalmente, el pipeline en un contenedor.
+#   docker compose up -d mysql                              -> arranca MySQL
+#   docker compose run --rm pipeline --modo completa        -> pipeline completo dentro de Docker
 services:
-  pipeline:
-    build: .
-    env_file: .env
-    volumes:
-      - ./data:/app/data            # capas raw, staging y cuarentena + marcas de agua
-      - ./logs:/app/logs            # logs de extracción, transformación y orquestador
-      - ./output:/app/output        # aruba.db, analytics, informe de calidad y DDL MySQL
-
   mysql:
-    image: mysql:8.4
-    profiles: ["mysql"]             # no arranca salvo que se pida con --profile mysql
-    container_name: aruba_mysql
+    image: mysql:8
     environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-aruba}
-      MYSQL_USER: ${MYSQL_USER:-aruba}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      TZ: UTC
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+00:00"]
+      MYSQL_ROOT_PASSWORD: aruba
+      MYSQL_DATABASE: aruba
     ports:
-      - "${MYSQL_PORT:-3306}:3306"
+      - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      # Esquema estrella que genera la carga; se aplica solo al crear el volumen
-      - ./output/modelo_estrella.sql:/docker-entrypoint-initdb.d/01_modelo_estrella.sql:ro
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
+
+  pipeline:
+    build: .
+    profiles: ["pipeline"]          # no arranca con «up»; se lanza con «docker compose run»
+    env_file: .env
+    environment:
+      MYSQL_HOST: mysql             # dentro de la red de Docker, MySQL se llama «mysql»
+      MYSQL_PORT: "3306"
+    depends_on:
+      - mysql
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./output:/app/output
 
 volumes:
   mysql_data:

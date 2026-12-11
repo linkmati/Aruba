@@ -1,7 +1,7 @@
 """Puntos de entrada de los pasos 2 y 3 para el orquestador.
 
     python -m pipeline.fases transformacion
-    python -m pipeline.fases carga
+    python -m pipeline.fases carga [--offline]
 
 No contiene lógica propia: reutiliza las funciones de Aitana (``transform/``) y de Matías
 (``src/`` y ``run_todo.py``). Separarlas en dos procesos permite reanudar el pipeline desde la
@@ -22,16 +22,20 @@ def transformacion():
     run_todo.csv_a_json()      # staging CSV -> contrato JSON que espera la carga
 
 
-def carga():
+def carga(offline=False):
+    """Integración externa (OSM + ERA5), carga SQLite + espejo MySQL e informe de calidad.
+    offline=True no llama a Overpass ni a ERA5 (igual que run_todo.py --offline)."""
     import run_todo
     from src.extract import SALIDA
 
-    os.makedirs(SALIDA, exist_ok=True)           # src/load.py no crea output/ antes de abrir SQLite
+    os.makedirs(SALIDA, exist_ok=True)           # por si output/ no existe en un clon limpio
     inicio = time.time()
-    raw = run_todo.leer_raw_para_informe()       # para comparar con la Fase 1 en el informe
+    raw = run_todo.leer_raw_para_informe()       # recuentos de raw para el informe de calidad
     cuarentena = run_todo.leer_cuarentena()
-    staging, cruces, readings, pct_pois, pct_meteo, fuente = run_todo.fase_integracion()
-    run_todo.fase_carga(staging, raw, cuarentena, cruces, readings, pct_pois, pct_meteo, fuente, inicio)
+    (staging, cruces, readings, pct_pois, pct_meteo, fuente, fuente_pois,
+     error_pois, meses_fallidos, errores_meteo) = run_todo.fase_integracion(offline)
+    run_todo.fase_carga(staging, raw, cuarentena, cruces, readings, pct_pois, pct_meteo, fuente,
+                        fuente_pois, inicio, offline, error_pois, meses_fallidos, errores_meteo)
 
 
 FASES = {"transformacion": transformacion, "carga": carga}
@@ -40,7 +44,12 @@ FASES = {"transformacion": transformacion, "carga": carga}
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m pipeline.fases")
     ap.add_argument("fase", choices=sorted(FASES))
-    FASES[ap.parse_args(argv).fase]()
+    ap.add_argument("--offline", action="store_true", help="carga sin Overpass ni ERA5")
+    args = ap.parse_args(argv)
+    if args.fase == "carga":
+        carga(args.offline)
+    else:
+        transformacion()
     return 0
 
 

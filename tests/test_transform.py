@@ -126,4 +126,26 @@ def test_historial_crea_version_si_cambia():
     h = actualizar_historial(despues, actualizar_historial(antes))
     assert len(h) == 2
     assert h["es_actual"].tolist() == [False, True]
+
+
+
+
+
+def test_readings_duplicada_en_el_mismo_lote():
+    df = pd.DataFrame([lectura(), lectura(temperature_c=30)])      # mismo momento, otro valor
+    validos, malos = limpiar_readings(df, ["s1"])
+    assert validos["temperature_c"].tolist() == [28]                # se queda la primera
+    assert malos["regla_id"].tolist() == ["Q16"]
+
+
+def test_readings_duplicada_entre_lotes():
+    vistas = {}
+    lote1 = pd.DataFrame([lectura()])
+    lote2 = pd.DataFrame([lectura(temperature_c=30),
+                          lectura(timestamp="2026-12-05T09:05:00Z")])
+    v1, _ = limpiar_readings(lote1, ["s1"], vistas)
+    v2, malos = limpiar_readings(lote2, ["s1"], vistas)
+    assert len(v1) == 1 and len(v2) == 1                           # la repetida no pasa
+    assert malos["regla_id"].tolist() == ["Q16"]
+
     

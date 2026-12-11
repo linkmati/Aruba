@@ -1,93 +1,1192 @@
 [
  {
+  "station_id": "0ecfa111-c64c-47ab-ba3a-61d3876b8d10",
+  "station_name": "Alto Vista",
+  "poi_id": "osm-6680458085",
+  "poi_name": "POI 6680458085",
+  "distance_m": 232.4
+ },
+ {
+  "station_id": "0ecfa111-c64c-47ab-ba3a-61d3876b8d10",
+  "station_name": "Alto Vista",
+  "poi_id": "osm-14370360190",
+  "poi_name": "Opus Ocean & Grill Aruba",
+  "distance_m": 259.1
+ },
+ {
   "station_id": "cc68534d-7c14-438a-ac52-bb0366525c14",
   "station_name": "Queen Beatrix Airport",
-  "poi_id": "ca86ccdd-b8d9-486a-9a3b-873d8e719641",
-  "poi_name": "Ambulance Wayaca",
-  "distance_m": 126.4
+  "poi_id": "osm-3753152933",
+  "poi_name": "Budget",
+  "distance_m": 498.5
+ },
+ {
+  "station_id": "cc68534d-7c14-438a-ac52-bb0366525c14",
+  "station_name": "Queen Beatrix Airport",
+  "poi_id": "osm-3753152934",
+  "poi_name": "Hertz",
+  "distance_m": 491.7
+ },
+ {
+  "station_id": "cc68534d-7c14-438a-ac52-bb0366525c14",
+  "station_name": "Queen Beatrix Airport",
+  "poi_id": "osm-3753152936",
+  "poi_name": "Alamo",
+  "distance_m": 453.1
+ },
+ {
+  "station_id": "cc68534d-7c14-438a-ac52-bb0366525c14",
+  "station_name": "Queen Beatrix Airport",
+  "poi_id": "osm-3796188780",
+  "poi_name": "Wayaca Falls Branch",
+  "distance_m": 215.3
+ },
+ {
+  "station_id": "cc68534d-7c14-438a-ac52-bb0366525c14",
+  "station_name": "Queen Beatrix Airport",
+  "poi_id": "osm-4487824213",
+  "poi_name": "Oxygen lounge",
+  "distance_m": 189.9
+ },
+ {
+  "station_id": "cc68534d-7c14-438a-ac52-bb0366525c14",
+  "station_name": "Queen Beatrix Airport",
+  "poi_id": "osm-4722839690",
+  "poi_name": "POI 4722839690",
+  "distance_m": 287.5
+ },
+ {
+  "station_id": "cc68534d-7c14-438a-ac52-bb0366525c14",
+  "station_name": "Queen Beatrix Airport",
+  "poi_id": "osm-6056783720",
+  "poi_name": "Aureus University School of Medicine",
+  "distance_m": 471.8
+ },
+ {
+  "station_id": "cc68534d-7c14-438a-ac52-bb0366525c14",
+  "station_name": "Queen Beatrix Airport",
+  "poi_id": "osm-6475633449",
+  "poi_name": "Cafe Abrasso",
+  "distance_m": 469.3
+ },
+ {
+  "station_id": "cc68534d-7c14-438a-ac52-bb0366525c14",
+  "station_name": "Queen Beatrix Airport",
+  "poi_id": "osm-12875769801",
+  "poi_name": "POI 12875769801",
+  "distance_m": 281.7
  },
  {
   "station_id": "a349c3fa-7bde-49f8-a2b8-67597e815e41",
   "station_name": "Arikok National Park",
-  "poi_id": "2ba1125f-e138-4551-aecf-ee2d2deafd08",
-  "poi_name": "Attraction (12.5003, -69.9527)",
-  "distance_m": 138.2
+  "poi_id": "osm-5518743830",
+  "poi_name": "San Fuego bus stop",
+  "distance_m": 121.7
+ },
+ {
+  "station_id": "6bd71dee-5f76-4aba-86a5-5a81617bbff7",
+  "station_name": "Hooiberg Summit",
+  "poi_id": "osm-5012606021",
+  "poi_name": "POI 5012606021",
+  "distance_m": 444.8
+ },
+ {
+  "station_id": "6bd71dee-5f76-4aba-86a5-5a81617bbff7",
+  "station_name": "Hooiberg Summit",
+  "poi_id": "osm-12903887301",
+  "poi_name": "POI 12903887301",
+  "distance_m": 262.0
+ },
+ {
+  "station_id": "6bd71dee-5f76-4aba-86a5-5a81617bbff7",
+  "station_name": "Hooiberg Summit",
+  "poi_id": "osm-13590815892",
+  "poi_name": "Next Gen Car Rental Aruba",
+  "distance_m": 125.1
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-2814101676",
+  "poi_name": "Sweet Peppers Restaurant and Bar",
+  "distance_m": 49.7
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-4222275991",
+  "poi_name": "新偉大餐廳",
+  "distance_m": 496.8
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-4222280090",
+  "poi_name": "Lekker",
+  "distance_m": 234.4
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-4502539062",
+  "poi_name": "POI 4502539062",
+  "distance_m": 44.8
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-4969378621",
+  "poi_name": "POI 4969378621",
+  "distance_m": 271.0
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-6030350785",
+  "poi_name": "POI 6030350785",
+  "distance_m": 466.3
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-6076889510",
+  "poi_name": "POI 6076889510",
+  "distance_m": 183.6
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-6077218665",
+  "poi_name": "POI 6077218665",
+  "distance_m": 464.4
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-6077218666",
+  "poi_name": "POI 6077218666",
+  "distance_m": 389.3
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-6080731264",
+  "poi_name": "POI 6080731264",
+  "distance_m": 178.9
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-6316731085",
+  "poi_name": "POI 6316731085",
+  "distance_m": 489.7
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-6622561166",
+  "poi_name": "POI 6622561166",
+  "distance_m": 61.7
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-6622561167",
+  "poi_name": "POI 6622561167",
+  "distance_m": 39.2
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-9231009757",
+  "poi_name": "POI 9231009757",
+  "distance_m": 86.3
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-14350188004",
+  "poi_name": "Papiamento Resturant",
+  "distance_m": 343.3
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-14350188005",
+  "poi_name": "Linda's dutch Pancakes",
+  "distance_m": 342.0
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-14350188006",
+  "poi_name": "Waffles Beach House",
+  "distance_m": 265.2
+ },
+ {
+  "station_id": "7520ba6b-d378-44de-9dbc-d5774a98a618",
+  "station_name": "Noord",
+  "poi_id": "osm-14350188007",
+  "poi_name": "BBQ Express Aruba",
+  "distance_m": 416.7
  },
  {
   "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
   "station_name": "Oranjestad Central",
-  "poi_id": "905d79c2-83f4-4e32-88fe-2f5af0f831b8",
+  "poi_id": "osm-1091542688",
+  "poi_name": "CMB",
+  "distance_m": 354.6
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-1759731348",
   "poi_name": "7th Day Adventist Church",
   "distance_m": 397.6
  },
  {
   "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
   "station_name": "Oranjestad Central",
-  "poi_id": "b09c2e46-fd9a-4fb6-a9d6-d60467677396",
-  "poi_name": "AIB Bank",
-  "distance_m": 337.4
+  "poi_id": "osm-1980723099",
+  "poi_name": "The Dutch Pancakehouse",
+  "distance_m": 400.8
  },
  {
   "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
   "station_name": "Oranjestad Central",
-  "poi_id": "7379b255-f3d3-41f1-a610-fc4833381619",
-  "poi_name": "Anne Frank Monument",
-  "distance_m": 456.1
+  "poi_id": "osm-1980723101",
+  "poi_name": "Café the Plaza",
+  "distance_m": 408.1
  },
  {
   "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
   "station_name": "Oranjestad Central",
-  "poi_id": "93abf9ce-0cc4-4896-a0b0-f8c87d60cec7",
-  "poi_name": "Arubabank",
-  "distance_m": 245.1
+  "poi_id": "osm-2912298006",
+  "poi_name": "Casa Tua Pizzeria",
+  "distance_m": 426.5
  },
  {
   "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
   "station_name": "Oranjestad Central",
-  "poi_id": "08ba47dd-9f39-493d-ad20-a9fd34bbb029",
+  "poi_id": "osm-2912298742",
+  "poi_name": "Subway",
+  "distance_m": 357.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-2912299711",
+  "poi_name": "Häagen-Dazs",
+  "distance_m": 349.4
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-2912299989",
+  "poi_name": "Kalin's",
+  "distance_m": 316.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-2912300335",
+  "poi_name": "Starbucks",
+  "distance_m": 325.4
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-2912300337",
+  "poi_name": "Sushi-Ya",
+  "distance_m": 331.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-2912300338",
+  "poi_name": "Next Door",
+  "distance_m": 337.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-2912300550",
+  "poi_name": "Hopi Bon",
+  "distance_m": 389.5
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-2912300719",
+  "poi_name": "Hung Paradise",
+  "distance_m": 374.3
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-2912307497",
+  "poi_name": "7 West",
+  "distance_m": 398.0
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-3448677879",
+  "poi_name": "POI 3448677879",
+  "distance_m": 412.6
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-3719409308",
+  "poi_name": "POI 3719409308",
+  "distance_m": 380.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-3809048688",
+  "poi_name": "Kowloon",
+  "distance_m": 164.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-3809049532",
+  "poi_name": "POI 3809049532",
+  "distance_m": 244.3
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-3809105922",
+  "poi_name": "Aqui Me Quedo",
+  "distance_m": 141.7
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-3809105924",
+  "poi_name": "Sandra's Bistro",
+  "distance_m": 162.0
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-3809109121",
+  "poi_name": "Italy in the world",
+  "distance_m": 265.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-3809110799",
+  "poi_name": "Restaurant Anno 1877",
+  "distance_m": 322.0
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4228964725",
+  "poi_name": "Golden wok",
+  "distance_m": 360.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4263292505",
+  "poi_name": "BEAM",
+  "distance_m": 349.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4316230736",
+  "poi_name": "El Jardín de Los Sabores",
+  "distance_m": 268.0
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4487845046",
+  "poi_name": "POI 4487845046",
+  "distance_m": 432.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4487845048",
+  "poi_name": "The Cinema",
+  "distance_m": 341.3
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4487845049",
+  "poi_name": "Dunkin'",
+  "distance_m": 349.7
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4487845050",
+  "poi_name": "Cuba's Cooking",
+  "distance_m": 324.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4487848715",
+  "poi_name": "Yemanja Woodfired Grill",
+  "distance_m": 145.6
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4505155730",
+  "poi_name": "RBC",
+  "distance_m": 366.9
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4505155736",
+  "poi_name": "Esperanto's Sports Bar",
+  "distance_m": 359.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4505215236",
+  "poi_name": "Renaissance Convention Center",
+  "distance_m": 393.5
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4880777185",
+  "poi_name": "POI 4880777185",
+  "distance_m": 95.4
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4886665778",
+  "poi_name": "GreenBikesAruba",
+  "distance_m": 37.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-4888342618",
+  "poi_name": "GreenBikesAruba",
+  "distance_m": 412.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-5349927566",
+  "poi_name": "Que Pasa",
+  "distance_m": 264.7
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-5659033019",
+  "poi_name": "Aged. Wine bar",
+  "distance_m": 341.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-5659052946",
+  "poi_name": "Flor de Oriente Cafe",
+  "distance_m": 243.4
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-5728990032",
+  "poi_name": "Chaos",
+  "distance_m": 400.5
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-5736807067",
+  "poi_name": "POI 5736807067",
+  "distance_m": 412.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-5771716554",
+  "poi_name": "POI 5771716554",
+  "distance_m": 305.4
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-5944050599",
+  "poi_name": "POI 5944050599",
+  "distance_m": 441.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-5963221487",
+  "poi_name": "POI 5963221487",
+  "distance_m": 146.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6082824090",
+  "poi_name": "POI 6082824090",
+  "distance_m": 318.0
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6143721286",
+  "poi_name": "POI 6143721286",
+  "distance_m": 236.5
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6143758085",
+  "poi_name": "POI 6143758085",
+  "distance_m": 249.9
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6187538762",
+  "poi_name": "POI 6187538762",
+  "distance_m": 72.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6212101952",
+  "poi_name": "Anker Fish",
+  "distance_m": 483.0
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6289830793",
+  "poi_name": "Captains Cook Minimarket",
+  "distance_m": 414.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6314444545",
+  "poi_name": "POI 6314444545",
+  "distance_m": 415.6
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6314445579",
   "poi_name": "Atlantis Submarines",
-  "distance_m": 237.2
+  "distance_m": 237.5
  },
  {
   "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
   "station_name": "Oranjestad Central",
-  "poi_id": "bc2dc429-6013-4ea0-8e22-cc12f0ceef5e",
-  "poi_name": "Attraction (12.5171, -70.0367)",
-  "distance_m": 331.5
+  "poi_id": "osm-6368578085",
+  "poi_name": "POI 6368578085",
+  "distance_m": 437.1
  },
  {
   "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
   "station_name": "Oranjestad Central",
-  "poi_id": "0733471f-6a5c-4ef2-90e2-70956b6fc3a3",
-  "poi_name": "Attraction (12.5172, -70.0375)",
-  "distance_m": 325.8
+  "poi_id": "osm-6597250822",
+  "poi_name": "POI 6597250822",
+  "distance_m": 205.5
  },
  {
   "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
   "station_name": "Oranjestad Central",
-  "poi_id": "4dadf5ce-09d5-465d-92d4-ff24fa28ad0f",
-  "poi_name": "Attraction (12.5183, -70.0372)",
-  "distance_m": 204.1
+  "poi_id": "osm-6597250823",
+  "poi_name": "Crystal Casino",
+  "distance_m": 158.5
  },
  {
   "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
   "station_name": "Oranjestad Central",
-  "poi_id": "b1bbcb57-d13b-4902-9b23-558d9bc4b1d2",
-  "poi_name": "Attraction (12.5190, -70.0389)",
-  "distance_m": 225.6
+  "poi_id": "osm-6597250824",
+  "poi_name": "LG Smith Steak & Chophouse",
+  "distance_m": 158.6
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6597250825",
+  "poi_name": "Aquarius",
+  "distance_m": 147.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6597250826",
+  "poi_name": "Blue",
+  "distance_m": 155.3
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6597250828",
+  "poi_name": "SeaSalt",
+  "distance_m": 339.3
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6597250829",
+  "poi_name": "One Happy Bowl - Healthy Food Café",
+  "distance_m": 381.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-6806602038",
+  "poi_name": "Koolman Dental Care",
+  "distance_m": 440.9
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-7184748216",
+  "poi_name": "5 o'clock Somewhere",
+  "distance_m": 365.5
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-7828724180",
+  "poi_name": "POI 7828724180",
+  "distance_m": 140.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-7828758114",
+  "poi_name": "Starbucks",
+  "distance_m": 117.5
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-7828758117",
+  "poi_name": "POI 7828758117",
+  "distance_m": 134.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-7828758131",
+  "poi_name": "POI 7828758131",
+  "distance_m": 122.4
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-8311101317",
+  "poi_name": "POI 8311101317",
+  "distance_m": 25.5
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-8311101318",
+  "poi_name": "POI 8311101318",
+  "distance_m": 24.4
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-8311101319",
+  "poi_name": "POI 8311101319",
+  "distance_m": 27.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-8311101354",
+  "poi_name": "POI 8311101354",
+  "distance_m": 446.0
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-8442419737",
+  "poi_name": "POI 8442419737",
+  "distance_m": 48.7
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-8645325010",
+  "poi_name": "POI 8645325010",
+  "distance_m": 301.6
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-9937539647",
+  "poi_name": "Lima Bistro",
+  "distance_m": 435.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-9957307617",
+  "poi_name": "POI 9957307617",
+  "distance_m": 346.1
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-10213016017",
+  "poi_name": "Restaurant Nusa",
+  "distance_m": 264.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-10213021917",
+  "poi_name": "Restaurant NUSA",
+  "distance_m": 263.4
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-10832805726",
+  "poi_name": "Santos",
+  "distance_m": 253.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-11611553451",
+  "poi_name": "Pachos",
+  "distance_m": 383.7
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-11778615230",
+  "poi_name": "POI 11778615230",
+  "distance_m": 354.9
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-12036027501",
+  "poi_name": "POI 12036027501",
+  "distance_m": 440.4
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-12036027502",
+  "poi_name": "POI 12036027502",
+  "distance_m": 432.8
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-12346200948",
+  "poi_name": "Alibaba Grill Bar Restaurant",
+  "distance_m": 141.6
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-13427938938",
+  "poi_name": "Nusa Aruba",
+  "distance_m": 389.2
+ },
+ {
+  "station_id": "f602acb4-f361-446c-a332-3e4eafa90e79",
+  "station_name": "Oranjestad Central",
+  "poi_id": "osm-14437056214",
+  "poi_name": "ilporto",
+  "distance_m": 404.7
+ },
+ {
+  "station_id": "a05da350-75c0-4fa5-a7cd-fca347200641",
+  "station_name": "Paradera",
+  "poi_id": "osm-3750683729",
+  "poi_name": "Botica Paradera",
+  "distance_m": 238.3
+ },
+ {
+  "station_id": "a05da350-75c0-4fa5-a7cd-fca347200641",
+  "station_name": "Paradera",
+  "poi_id": "osm-3750683732",
+  "poi_name": "Anytime Restaurant & Bar",
+  "distance_m": 487.9
+ },
+ {
+  "station_id": "a05da350-75c0-4fa5-a7cd-fca347200641",
+  "station_name": "Paradera",
+  "poi_id": "osm-3750904438",
+  "poi_name": "Arubabank ATM",
+  "distance_m": 208.6
+ },
+ {
+  "station_id": "a05da350-75c0-4fa5-a7cd-fca347200641",
+  "station_name": "Paradera",
+  "poi_id": "osm-3809070686",
+  "poi_name": "LionFish Snack Aruba",
+  "distance_m": 421.4
+ },
+ {
+  "station_id": "a05da350-75c0-4fa5-a7cd-fca347200641",
+  "station_name": "Paradera",
+  "poi_id": "osm-6135242285",
+  "poi_name": "POI 6135242285",
+  "distance_m": 401.5
+ },
+ {
+  "station_id": "a05da350-75c0-4fa5-a7cd-fca347200641",
+  "station_name": "Paradera",
+  "poi_id": "osm-7068346885",
+  "poi_name": "POI 7068346885",
+  "distance_m": 359.1
+ },
+ {
+  "station_id": "a05da350-75c0-4fa5-a7cd-fca347200641",
+  "station_name": "Paradera",
+  "poi_id": "osm-9379370491",
+  "poi_name": "POI 9379370491",
+  "distance_m": 354.2
+ },
+ {
+  "station_id": "a05da350-75c0-4fa5-a7cd-fca347200641",
+  "station_name": "Paradera",
+  "poi_id": "osm-10086080518",
+  "poi_name": "Pepito take away",
+  "distance_m": 143.7
  },
  {
   "station_id": "86128bae-9d5e-440a-a57c-b017a0d86a56",
   "station_name": "Palm Beach",
-  "poi_id": "7673d57c-95f0-4aff-84fe-ba3f25f7c2b7",
-  "poi_name": "Aruba Happy Rentals",
-  "distance_m": 394.5
+  "poi_id": "osm-5963229386",
+  "poi_name": "POI 5963229386",
+  "distance_m": 81.1
+ },
+ {
+  "station_id": "86128bae-9d5e-440a-a57c-b017a0d86a56",
+  "station_name": "Palm Beach",
+  "poi_id": "osm-6077090085",
+  "poi_name": "dent clinic",
+  "distance_m": 456.6
+ },
+ {
+  "station_id": "86128bae-9d5e-440a-a57c-b017a0d86a56",
+  "station_name": "Palm Beach",
+  "poi_id": "osm-6077213786",
+  "poi_name": "POI 6077213786",
+  "distance_m": 449.2
+ },
+ {
+  "station_id": "86128bae-9d5e-440a-a57c-b017a0d86a56",
+  "station_name": "Palm Beach",
+  "poi_id": "osm-6077213787",
+  "poi_name": "PIZZA ITALIA",
+  "distance_m": 483.2
+ },
+ {
+  "station_id": "86128bae-9d5e-440a-a57c-b017a0d86a56",
+  "station_name": "Palm Beach",
+  "poi_id": "osm-6077218667",
+  "poi_name": "POI 6077218667",
+  "distance_m": 497.5
+ },
+ {
+  "station_id": "86128bae-9d5e-440a-a57c-b017a0d86a56",
+  "station_name": "Palm Beach",
+  "poi_id": "osm-9596180117",
+  "poi_name": "POI 9596180117",
+  "distance_m": 433.6
+ },
+ {
+  "station_id": "86128bae-9d5e-440a-a57c-b017a0d86a56",
+  "station_name": "Palm Beach",
+  "poi_id": "osm-11275715379",
+  "poi_name": "POI 11275715379",
+  "distance_m": 403.9
+ },
+ {
+  "station_id": "25b75c64-6b3c-4242-8bcd-a758a2c71b3b",
+  "station_name": "Savaneta",
+  "poi_id": "osm-3753152873",
+  "poi_name": "Hoi Sing Bar & Chinese Restaurant",
+  "distance_m": 66.5
+ },
+ {
+  "station_id": "25b75c64-6b3c-4242-8bcd-a758a2c71b3b",
+  "station_name": "Savaneta",
+  "poi_id": "osm-3753152878",
+  "poi_name": "CMB ATM",
+  "distance_m": 89.6
+ },
+ {
+  "station_id": "25b75c64-6b3c-4242-8bcd-a758a2c71b3b",
+  "station_name": "Savaneta",
+  "poi_id": "osm-3753152882",
+  "poi_name": "The Island Shop",
+  "distance_m": 84.4
+ },
+ {
+  "station_id": "25b75c64-6b3c-4242-8bcd-a758a2c71b3b",
+  "station_name": "Savaneta",
+  "poi_id": "osm-3753152884",
+  "poi_name": "Chris' Restaurant",
+  "distance_m": 100.5
+ },
+ {
+  "station_id": "25b75c64-6b3c-4242-8bcd-a758a2c71b3b",
+  "station_name": "Savaneta",
+  "poi_id": "osm-3753152885",
+  "poi_name": "Domino's",
+  "distance_m": 176.7
+ },
+ {
+  "station_id": "25b75c64-6b3c-4242-8bcd-a758a2c71b3b",
+  "station_name": "Savaneta",
+  "poi_id": "osm-3809113972",
+  "poi_name": "POI 3809113972",
+  "distance_m": 72.4
+ },
+ {
+  "station_id": "25b75c64-6b3c-4242-8bcd-a758a2c71b3b",
+  "station_name": "Savaneta",
+  "poi_id": "osm-4234170789",
+  "poi_name": "POI 4234170789",
+  "distance_m": 453.6
+ },
+ {
+  "station_id": "25b75c64-6b3c-4242-8bcd-a758a2c71b3b",
+  "station_name": "Savaneta",
+  "poi_id": "osm-5709453370",
+  "poi_name": "Mauchi Smoothies",
+  "distance_m": 285.3
+ },
+ {
+  "station_id": "25b75c64-6b3c-4242-8bcd-a758a2c71b3b",
+  "station_name": "Savaneta",
+  "poi_id": "osm-8569238620",
+  "poi_name": "POI 8569238620",
+  "distance_m": 493.9
+ },
+ {
+  "station_id": "eeaf5077-d724-4c3b-b7bf-e614667af1b5",
+  "station_name": "Santa Cruz",
+  "poi_id": "osm-3809086644",
+  "poi_name": "2Fast4U",
+  "distance_m": 485.5
+ },
+ {
+  "station_id": "eeaf5077-d724-4c3b-b7bf-e614667af1b5",
+  "station_name": "Santa Cruz",
+  "poi_id": "osm-4835384944",
+  "poi_name": "Ser'i Noca Outdoor Theater",
+  "distance_m": 343.7
+ },
+ {
+  "station_id": "eeaf5077-d724-4c3b-b7bf-e614667af1b5",
+  "station_name": "Santa Cruz",
+  "poi_id": "osm-5429279318",
+  "poi_name": "POI 5429279318",
+  "distance_m": 338.9
+ },
+ {
+  "station_id": "eeaf5077-d724-4c3b-b7bf-e614667af1b5",
+  "station_name": "Santa Cruz",
+  "poi_id": "osm-5429279319",
+  "poi_name": "POI 5429279319",
+  "distance_m": 183.0
+ },
+ {
+  "station_id": "eeaf5077-d724-4c3b-b7bf-e614667af1b5",
+  "station_name": "Santa Cruz",
+  "poi_id": "osm-6135121085",
+  "poi_name": "POI 6135121085",
+  "distance_m": 251.8
+ },
+ {
+  "station_id": "eeaf5077-d724-4c3b-b7bf-e614667af1b5",
+  "station_name": "Santa Cruz",
+  "poi_id": "osm-6135154986",
+  "poi_name": "POI 6135154986",
+  "distance_m": 135.9
+ },
+ {
+  "station_id": "eeaf5077-d724-4c3b-b7bf-e614667af1b5",
+  "station_name": "Santa Cruz",
+  "poi_id": "osm-6135171386",
+  "poi_name": "POI 6135171386",
+  "distance_m": 173.2
+ },
+ {
+  "station_id": "eeaf5077-d724-4c3b-b7bf-e614667af1b5",
+  "station_name": "Santa Cruz",
+  "poi_id": "osm-6211951361",
+  "poi_name": "POI 6211951361",
+  "distance_m": 300.4
  },
  {
   "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
   "station_name": "San Nicolaas",
-  "poi_id": "a3cf04b1-7d31-41b4-8bee-3d77b32b0d92",
-  "poi_name": "ArtisA",
-  "distance_m": 178.1
+  "poi_id": "osm-3734024052",
+  "poi_name": "POI 3734024052",
+  "distance_m": 346.5
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-3809131998",
+  "poi_name": "Seed of Life Minsteries Centre",
+  "distance_m": 468.4
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-3809132000",
+  "poi_name": "Seed of Life Ministeries",
+  "distance_m": 497.8
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-4242081091",
+  "poi_name": "POI 4242081091",
+  "distance_m": 493.9
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-4242112189",
+  "poi_name": "Long day",
+  "distance_m": 455.6
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-5413138022",
+  "poi_name": "O'Niel Caribbean Kitchen",
+  "distance_m": 163.2
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-5807629154",
+  "poi_name": "POI 5807629154",
+  "distance_m": 197.6
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-6134979993",
+  "poi_name": "Fysio Healthcare",
+  "distance_m": 309.0
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-6134996188",
+  "poi_name": "Botica Di Servicio Seroe Preto",
+  "distance_m": 359.7
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-6134997088",
+  "poi_name": "POI 6134997088",
+  "distance_m": 251.3
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-6134997586",
+  "poi_name": "POI 6134997586",
+  "distance_m": 244.5
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-8875592798",
+  "poi_name": "POI 8875592798",
+  "distance_m": 150.7
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-8875592799",
+  "poi_name": "POI 8875592799",
+  "distance_m": 155.2
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-8875592800",
+  "poi_name": "POI 8875592800",
+  "distance_m": 160.6
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-8875592801",
+  "poi_name": "POI 8875592801",
+  "distance_m": 164.3
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-8875592802",
+  "poi_name": "POI 8875592802",
+  "distance_m": 164.7
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-8875592803",
+  "poi_name": "POI 8875592803",
+  "distance_m": 162.3
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-8882602316",
+  "poi_name": "POI 8882602316",
+  "distance_m": 265.0
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-8882602317",
+  "poi_name": "POI 8882602317",
+  "distance_m": 231.0
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-8882602318",
+  "poi_name": "POI 8882602318",
+  "distance_m": 240.0
+ },
+ {
+  "station_id": "b04c4b6b-b617-4927-905e-e335548e5e8f",
+  "station_name": "San Nicolaas",
+  "poi_id": "osm-8907148666",
+  "poi_name": "POI 8907148666",
+  "distance_m": 251.1
  }
 ]

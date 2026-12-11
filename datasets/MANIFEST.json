@@ -1,0 +1,74 @@
+{
+  "generado_en": "2026-12-10",
+  "descripcion": "Datasets versionados del proyecto Aruba. Dimensiones pequenas completas; series grandes solo como muestra explicita. Lo completo vive en la API/VPN y en data2/ local fuera del repo.",
+  "universo": {
+    "stations": 12,
+    "roads": 5507,
+    "pois": 614,
+    "readings": 8663436,
+    "events": 72105
+  },
+  "universo_fuente": "API de Aruba sobre VPN (cifras de referencia del README del proyecto)",
+  "data2": {
+    "fuente": "data2/ local fuera del repo: snapshots completos e incrementales (20261205T180017Z_baca5f, 20261205T181424Z_bcf795 completa, 20261205T192523Z_d91005 incremental). No se versiona.",
+    "conteos": {
+      "stations": 12,
+      "pois": 614,
+      "roads": 5507,
+      "readings": 8663436,
+      "events": 72105
+    },
+    "nota": "Conteos del universo de referencia de la API. El staging local de este commit contiene 8746620 lecturas y 73805 eventos; las muestras se extraen de ahi."
+  },
+  "ficheros": {
+    "stations.json": {
+      "filas": 12,
+      "sha256": "2574b53ae7fc05d57ccb46f9cbd3b0236250ddec7ea995b9673e9eb6bb362eac",
+      "bytes": 3429,
+      "origen": "data/staging/stations.json (copia byte a byte)",
+      "fecha": "2026-12-05T19:25:24+00:00",
+      "completo_o_muestra": "completo"
+    },
+    "pois.json": {
+      "filas": 614,
+      "sha256": "04e178962b51c0b5af69ca2070b20a3532165e256ae3a22f9a87f370260b8099",
+      "bytes": 185544,
+      "origen": "data/staging/pois.json (copia byte a byte), 614 POIs locales de data2/Fase1; no incluye los 696 POIs OSM fusionados",
+      "fecha": "2026-12-05T19:25:24+00:00",
+      "completo_o_muestra": "completo"
+    },
+    "roads.json": {
+      "filas": 5507,
+      "sha256": "c9c0df990a7280a601bcd9e72139f81cf9d4b94cb5a8868cb4b3458e3fe9f509",
+      "bytes": 3414233,
+      "origen": "data/staging/roads.json (copia byte a byte)",
+      "fecha": "2026-12-05T19:25:28+00:00",
+      "completo_o_muestra": "completo"
+    },
+    "readings_sample.json": {
+      "filas": 2000,
+      "sha256": "8b611a5ebcbc4198aa6ec489fdb763816cc818f5afedacd1b994690dc6bac4eb",
+      "bytes": 985999,
+      "origen": "data/staging/readings.jsonl (primeras 2000 lineas, convertidas a array JSON)",
+      "fecha": "2026-12-05T18:17:14+00:00",
+      "completo_o_muestra": "muestra"
+    },
+    "events_sample.json": {
+      "filas": 1000,
+      "sha256": "25e278760a74cb6930253ddbee5151e76a1700ee2daeb2ceacaaa18f26801441",
+      "bytes": 823897,
+      "origen": "data/staging/events.json (primeros 1000 elementos del array)",
+      "fecha": "2026-12-05T18:59:22+00:00",
+      "completo_o_muestra": "muestra"
+    }
+  },
+  "como_reproducir_completo": [
+    "export API_BASE_URL=\"https://<host-de-la-api-por-vpn>\"",
+    "python -m extract.run --modo completa   # extrae a data/raw/<UTC>_<id>/ (ignorado por git)",
+    "python run_todo.py                     # pipeline completo: transforma, integra OSM+ERA5 y carga",
+    "python run_todo.py --solo-46           # alternativa sin red desde data/staging",
+    "head -n 2000 data/staging/readings.jsonl | python -c \"import sys,json; json.dump([json.loads(l) for l in sys.stdin], open('datasets/readings_sample.json','w'))\"",
+    "python -c \"import json; json.dump(json.load(open('data/staging/events.json'))[:1000], open('datasets/events_sample.json','w'))\""
+  ],
+  "por_que_muestras": "El readings completo ocupa 4,3 GB en JSONL (1,9 GB en CSV) y events 60 MB; GitHub rechaza ficheros de mas de 100 MB y el repo debe seguir siendo clonable. Por eso se versionan solo dimensiones completas (stations, pois, roads) y muestras explicitas de readings/events."
+}

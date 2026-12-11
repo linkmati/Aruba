@@ -119,6 +119,16 @@ class TestEjecucion(unittest.TestCase):
         con = [paso_de(c) for c in lz.comandos if "--reconciliar" in c]
         self.assertEqual(con, ["extraccion"])
 
+    def test_offline_solo_llega_a_la_carga(self):
+        lz = Lanzador()
+        run.ejecutar(run.seleccionar(desde="transformacion"), "completa", offline=True, log=self.log, lanzar=lz)
+        self.assertEqual([paso_de(c) for c in lz.comandos if "--offline" in c], ["carga"])
+
+    def test_offline_salta_la_extraccion(self):
+        with tempfile.TemporaryDirectory() as d:
+            codigo = run.main(["--modo", "completa", "--offline", "--plan", "--env", str(Path(d) / "vacio.env")])
+        self.assertEqual(codigo, 0)          # sin extracción no hace falta API_BASE_URL
+
     def test_main_no_ejecuta_si_faltan_requisitos(self):
         with tempfile.TemporaryDirectory() as d:
             codigo = run.main(["--modo", "completa", "--env", str(Path(d) / "vacio.env")])

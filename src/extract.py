@@ -12,7 +12,11 @@ DATASETS = ["stations", "pois", "roads", "readings", "events"]
 # Delega la lectura en transform.common.leer_raw (unwrap {metadata, datos} incluido)
 def leer_dataset(nombre):
     from transform.common import leer_raw      # wrapper mínimo, pandas solo aquí
-    return leer_raw(nombre).to_dict("records")
+    datos = leer_raw(nombre)
+    if hasattr(datos, "to_dict"):
+        return datos.to_dict("records")
+    # readings se lee por lotes para no cargarlo entero
+    return [fila for lote in datos for fila in lote.to_dict("records")]
 
 
 # Lee los cinco datasets de la raw de Irene o falla claro si no existe
