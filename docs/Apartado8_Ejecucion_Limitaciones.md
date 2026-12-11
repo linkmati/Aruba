@@ -76,7 +76,7 @@ Si no se quiere instalar Python, el mismo pipeline se puede lanzar dentro de Doc
 - **Endpoints /export/\*:** no se extraen porque exigen un X-Session-Token que no tenemos (devuelven 401).
 - **Paginación de /roads inestable:** solo se completa combinando varias pasadas y la recuperación por id. Si la API cambiara, habría que revisar esa lógica.
 - **Datos de origen imperfectos:**
-  - Las lecturas duplicadas se resuelven conservando la última, una decisión nuestra y no un dato de la API.
+  - Las lecturas duplicadas se resuelven conservando la primera recibida y enviando la otra a cuarentena (regla Q16), una decisión nuestra y no un dato de la API.
   - Hay eventos que se publican con fechas pasadas, por lo que el modo incremental necesita reconciliaciones periódicas (`--reconciliar`).
 - **Fuentes externas:**
   - El cruce con ERA5 usa un único punto para toda la isla, con resolución horaria, más grueso que las estaciones.
