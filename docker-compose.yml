@@ -4,9 +4,10 @@
 services:
   mysql:
     image: mysql:8
+    # Sin credenciales en el repositorio: la contraseña y la base se leen del .env (copia de .env.example).
     environment:
-      MYSQL_ROOT_PASSWORD: aruba
-      MYSQL_DATABASE: aruba
+      MYSQL_ROOT_PASSWORD: "${MYSQL_PASSWORD:?falta MYSQL_PASSWORD, copia .env.example a .env}"
+      MYSQL_DATABASE: ${MYSQL_DB:-aruba}
     ports:
       - "3306:3306"
     volumes:
