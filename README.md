@@ -2,7 +2,8 @@
 
 Pipeline de datos de Aruba: extracción, transformación, integración externa
 (OSM + ERA5), carga SQLite con espejo MySQL opcional, analytics y control de
-calidad. Todo se orquesta con `run_todo.py`.
+calidad. Todo se ejecuta con **un único comando**, `python -m pipeline` (Tarea 7);
+`run_todo.py` se mantiene como alternativa y llama a las mismas funciones.
 
 ## Ejecución con el orquestador (Tarea 7)
 
@@ -39,13 +40,14 @@ Verificado el 2026-12-10 con `docker compose up -d mysql` (MySQL 8 en
 se convierten a `DATETIME` antes de insertar. Para levantarlo:
 
 ```bash
-docker compose up -d        # o: docker compose up -d mysql
-python run_todo.py --solo-46
+copy .env.example .env      # Linux/macOS: cp .env.example .env (compose lee la contraseña de aquí)
+docker compose up -d mysql
+python -m pipeline --modo completa --offline
 ```
 
 ## Snapshots completos + incrementales
 
-`data2/raw` trae una extracción **completa** (`20261205T181424Z_bcf795`:
+`data2/raw` (carpeta local, fuera del repositorio) trae una extracción **completa** (`20261205T181424Z_bcf795`:
 8.973.588 lecturas, 73.805 eventos, 614 POIs, 5.507 vías, 12 estaciones) y una
 **incremental** posterior (`20261205T192523Z_d91005`: 168 lecturas nuevas y 7
 actualizaciones de eventos). El snapshot final por sí solo no contiene el
